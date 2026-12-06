@@ -5,7 +5,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 | Mod | What it does |
 |---|---|
 | `image-view` | Ctrl/Cmd+click a picture path (png, jpg, gif, webp, bmp, svg) in any terminal, local or on another machine, and it opens in a window: zoom, pan, previous/next, compare two pictures, full window |
-| `file-link` | Ctrl/Cmd+click a text, code or table file in any terminal, local or remote, and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
+| `file-link` | Ctrl/Cmd+click a text, code or table file in a terminal on another machine, and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
 
 ## image-view
 
@@ -32,6 +32,7 @@ The last 20 pictures are kept. The list lives in the app's shared state, so it s
 ## file-link
 
 Herdr has no opener for a file clicked in a remote terminal, so there the click did nothing.
+Local terminals keep the app's usual opener; `file-link` passes those clicks on.
 `file-link` hands the file and its machine to the viewer (`tab.new` with `{ file, on }`), which reads it there.
 Markdown shows as highlighted source, not rendered. A second click on the same file opens a second tab.
 
@@ -42,7 +43,8 @@ herdr-mod-manager inspect <path-to-this-checkout>
 herdr-mod-manager install <path-to-this-checkout> --accept
 ```
 
-Or copy `mods/image-view` to `~/.config/herdr-app/mods/`.
+That installs `image-view`. herdr-mod-manager only finds mods with a `main.js` and installs a whole source at once (it stops if any of its mods is already there), so copy `mods/file-link`, a link handler without a view, by hand: `cp -r mods/file-link ~/.config/herdr-app/mods/`.
+Update with `git pull` in the checkout, then `herdr-mod-manager update image-view`, and copy `mods/file-link` again if it changed.
 The first time a mod with link rules appears on a personal layout, herdr-app adds it to that layout's `link_handlers`.
 Install it on the machine that runs the app window, not the one that runs the core.
 

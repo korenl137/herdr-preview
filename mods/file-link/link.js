@@ -4,7 +4,9 @@ import { viewerFor, resolvePath } from "./route.js";
 
 // Opens a clicked text, code or table file in the viewer already installed for it, local or remote.
 // Herdr has no opener for a file in a remote terminal, so without this the click does nothing there.
+// Local terminals keep the app's usual opener.
 export async function handleLink({ link, source }) {
+  if (!source.machine) return "pass";
   const path = resolvePath(link, source.cwd);
   const mod = path && viewerFor(path);
   if (!mod) return "pass";
