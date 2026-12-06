@@ -1,0 +1,46 @@
+# herdr-preview
+
+Preview files from [herdr-app](https://herdr.dev) terminals without leaving the app. Plain JavaScript mods, no helper program.
+
+| Mod | What it does |
+|---|---|
+| `image-view` | Ctrl/Cmd+click a picture path (png, jpg, gif, webp, bmp, svg) in any terminal, local or on another machine, and it opens in a window: zoom, pan, previous/next, compare two pictures, full window |
+
+## image-view
+
+The handler copies the clicked file into `mods/image-view/cache/` under the app home, because `image()` reads only there.
+A file on another machine comes over herdr-core with `hc exec --on <machine> cat` (`hc file read` refuses binary files).
+The same file always gets the same cache name, so clicking it again after it changed refreshes the open window.
+
+| Input | Action |
+|---|---|
+| wheel, trackpad pinch | zoom at the pointer (1x to 16x) |
+| drag | pan while zoomed |
+| double-click, `0` | fit |
+| `+` `=` / `-` | zoom in / out |
+| `←` `→` | previous / next picture (pan while zoomed) |
+| `↑` `↓` | pan while zoomed |
+| `[` `]`, PageUp / PageDown | previous / next picture |
+| `c` | compare: the picture beside the one before it (the first beside the second), zoomed together |
+| `f` | full window or back |
+| `Esc` | leave full window, else close |
+
+The last 20 pictures are kept. The list lives in the app's shared state, so it starts empty after an app restart; the first click then clears the old cache files.
+
+## Install
+
+```sh
+herdr-mod-manager inspect <path-to-this-checkout>
+herdr-mod-manager install <path-to-this-checkout> --accept
+```
+
+Or copy `mods/image-view` to `~/.config/herdr-app/mods/`.
+The first time a mod with link rules appears on a personal layout, herdr-app adds it to that layout's `link_handlers`.
+Install it on the machine that runs the app window, not the one that runs the core.
+
+## Check
+
+```sh
+node --test tests/
+herdr-app check mods/image-view
+```
