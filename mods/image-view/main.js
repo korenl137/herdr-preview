@@ -3,6 +3,20 @@ import { v_flex, h_flex } from "gpui-base";
 import { props, theme, shared, setShared, settings, openOverlay, closeOverlay, checking } from "herdr";
 
 import { FIT, clamp, zoomAt, pan, comparePair } from "./logic.js";
+import { copyImage, save } from "./actions.js";
+
+const HELP = [
+  ["wheel, pinch / drag", "zoom at pointer / pan"],
+  ["+ - / 0, double-click", "zoom / fit"],
+  ["← → [ ] PgUp PgDn", "previous / next (← → pan when zoomed)"],
+  ["↑ ↓", "pan when zoomed"],
+  ["c / f / t", "compare / full window / thumbnails"],
+  ["click, shift+click, ctrl+click", "thumbnail: show, compare as A, select"],
+  ["x / Esc", "select shown / clear selection, leave full, close"],
+  ["y / Y", "copy picture / copy original paths"],
+  ["s", "save selected (or shown) to Downloads"],
+  ["?", "this list"],
+];
 
 // link.js keeps these: SRC is the shown picture's app-home path, HISTORY the clicked ones, oldest first.
 const SRC = "image-view.src", HISTORY = "image-view.history", FULL = "image-view.full";
@@ -22,6 +36,8 @@ export default class ImageView extends View {
     this.compare = false;
     this.pick = null; // src shift+clicked in the strip: compare's left picture
     this.strip = true;
+    this.selected = new Set(); // srcs ctrl+clicked in the strip or marked with x, for save and Y
+    this.help = false;
     this.reset();
     // A window doesn't take the keyboard when it opens; take it once it is drawn.
     this.keys = cx.focus_handle();
@@ -76,6 +92,10 @@ export default class ImageView extends View {
     const i = history.findIndex((h) => h.src === src);
     const cur = history[i] ?? { src, label: src ?? "No picture" };
     if (this.pick && !history.some((h) => h.src === this.pick)) this.pick = null;
+    for (const s of this.selected) if (!history.some((h) => h.src === s)) this.selected.delete(s);
+    // Save and Y act on the selection, else on the shown picture.
+    const targets = () => this.selected.size ? history.filter((h) => this.selected.has(h.src)) : (cur.src ? [cur] : []);
+    const toggle = (s) => { if (this.selected.has(s)) this.selected.delete(s); else this.selected.add(s); };
     const pair = comparePair(history, i, this.pick);
     const other = pair ? (pair.left === cur ? pair.right : pair.left) : null;
     const { left, right } = pair ?? {};
@@ -106,15 +126,20 @@ export default class ImageView extends View {
       "0": () => this.reset(),
       c: () => { if (other) { this.compare = !this.compare; this.reset(); } },
       t: () => { this.strip = !this.strip; },
+      x: () => cur.src && toggle(cur.src),
+      y: () => cur.src && copyImage(cur),
+      Y: (cx) => { const ts = targets(); if (ts.length) cx.write_to_clipboard(ts.map((h) => h.label).join("\n")); },
+      s: () => { const ts = targets(); if (ts.length) save(ts); },
+      "?": () => { this.help = !this.help; },
       f: () => p.overlay && openWindow(!full, p.overlay),
-      escape: () => p.overlay && (full ? openWindow(false, p.overlay) : (setShared(FULL, false), closeOverlay(p.overlay))),
+      escape: () => this.help ? (this.help = false) : this.selected.size ? this.selected.clear() : p.overlay && (full ? openWindow(false, p.overlay) : (setShared(FULL, false), closeOverlay(p.overlay))),
     };
 
-    return v_flex().id("root").track_focus(this.keys)
+    return v_flex().id("root").relative().track_focus(this.keys)
       .on_key_down((e, cx) => {
-        const act = keys[e.key_char === "+" ? "+" : e.key];
+        const act = keys[["+", "Y", "?"].includes(e.key_char) ? e.key_char : e.key];
         if (!act || e.modifiers.control || e.modifiers.alt || e.modifiers.platform) return;
-        act();
+        act(cx);
         cx.stop_propagation();
         cx.notify();
       })
@@ -130,6 +155,10 @@ export default class ImageView extends View {
         .child(button("out", "−", () => { const c = centre(); this.zoomAt(1 / 1.5, c.x, c.y); }))
         .child(button("fit", "Fit", () => this.reset()))
         .child(button("in", "+", () => { const c = centre(); this.zoomAt(1.5, c.x, c.y); }))
+        .when(this.selected.size > 0, (el) => el.child(div().pl(6).text_color(t.accent).child(`${this.selected.size} selected`)))
+        .child(button("copy", "Copy", () => cur.src && copyImage(cur), Boolean(cur.src)))
+        .child(button("save", "Save", () => { const ts = targets(); if (ts.length) save(ts); }, Boolean(cur.src)))
+        .child(button("help", "?", () => { this.help = !this.help; }))
         .when(Boolean(p.overlay), (el) => el
           .child(button("full", full ? "Window" : "Full", () => openWindow(!full, p.overlay)))
           .child(button("close", "×", () => { setShared(FULL, false); closeOverlay(p.overlay); }))))
@@ -137,25 +166,34 @@ export default class ImageView extends View {
       .child(h_flex().items_stretch().flex_1().min_h(0).gap(8)
         .when(this.compare, (el) => el.child(this.viewport("left", left.src, left.label, t, z)))
         .child(this.compare ? this.viewport("right", right.src, right.label, t, z) : this.viewport("right", cur.src, cur.label, t, z)))
-      .when(this.strip && history.length > 1, (el) => el.child(this.thumbnails(history, i, left, t)));
+      .when(this.strip && history.length > 1, (el) => el.child(this.thumbnails(history, i, left, t)))
+      .when(this.help, (el) => el.child(v_flex().absolute().top(36).right(12).p(10).gap(3).rounded(6)
+        .bg(t.popover).border(1).border_color(t.border).text_size(11.5)
+        .children(HELP.map(([k, what]) => h_flex().gap(10)
+          .child(div().w(190).text_color(t.foreground).child(k))
+          .child(div().text_color(t.muted).child(what))))));
   }
 
-  // Click shows a picture; shift+click picks it as compare's left one and turns compare on.
+  // Click shows a picture; shift+click picks it as compare's left one and turns compare on; ctrl+click selects.
   thumbnails(history, i, left, t) {
     return h_flex().id("strip").h(64).flex_none().gap(6).overflow_x_scrollbar()
       .children(history.map((h, j) => {
-        const shown = j === i, picked = this.compare && left?.src === h.src;
+        const shown = j === i, picked = this.compare && left?.src === h.src, sel = this.selected.has(h.src);
         return div().id(`thumb-${j}`).relative().flex_none().w(84).h(56).rounded(4).overflow_hidden()
           .bg(t.background).border(2).border_color(shown ? t.accent : picked ? t.muted : t.border)
           .hover((s) => s.border_color(shown ? t.accent : t.foreground))
           .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); this.keys.focus(); })
           .on_click((e, cx) => {
-            if (e.modifiers.shift) {
+            if (e.modifiers.control || e.modifiers.platform) {
+              if (this.selected.has(h.src)) this.selected.delete(h.src); else this.selected.add(h.src);
+            } else if (e.modifiers.shift) {
               if (!shown) { this.pick = h.src; this.compare = true; this.reset(); }
             } else setShared(SRC, h.src);
             cx.notify();
           })
           .child(image(h.src).size_full())
+          .when(sel, (el) => el.child(div().absolute().bottom(2).right(2).px(4).rounded(3)
+            .bg(t.accent).text_color(t.accent_foreground).text_size(10).child("✓")))
           .when(shown || picked, (el) => el.child(div().absolute().top(2).left(2).px(4).rounded(3)
             .bg(shown ? t.accent : t.muted).text_color(shown ? t.accent_foreground : t.background).text_size(10)
             .child(shown ? (this.compare ? "B" : "●") : "A")));

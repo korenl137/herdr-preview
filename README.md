@@ -26,6 +26,11 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | `c` | compare: the picture beside the one before it (the first beside the second), zoomed together |
 | strip click / shift+click | show that picture / pick it as compare's left one (A); the shown one is B |
 | `t` | hide or show the thumbnail strip |
+| strip ctrl+click, `x` | select a thumbnail / the shown picture (Esc clears) |
+| `y`, Copy | copy the shown picture to the clipboard (Linux: wl-copy or xclip) |
+| `Y` | copy the original paths of the selected (or shown) pictures as text |
+| `s`, Save | save the selected (or shown) pictures to Downloads on the app's machine, under their names |
+| `?` | list these keys |
 | `f` | full window or back |
 | `Esc` | leave full window, else close |
 
