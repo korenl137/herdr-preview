@@ -44,6 +44,15 @@ test("compare pairs with the previous picture, the first with the second, older 
   assert.equal(comparePair(h, -1), null);
 });
 
+test("a picked picture becomes compare's left one; a pick equal to the shown one or gone falls back", () => {
+  const h = ["a", "b", "c", "d"].map((src) => ({ src }));
+  assert.deepEqual(comparePair(h, 3, "a"), { left: h[0], right: h[3] });
+  assert.deepEqual(comparePair(h, 0, "c"), { left: h[2], right: h[0] });
+  assert.deepEqual(comparePair(h, 2, "c"), { left: h[1], right: h[2] });
+  assert.deepEqual(comparePair(h, 2, "gone"), { left: h[1], right: h[2] });
+  assert.equal(comparePair([h[0]], 0, "a"), null);
+});
+
 test("zoom keeps the pointer's point still, stops at the limits and never leaves a gap", () => {
   const v = zoomAt(FIT, 2, 100, 50, box);
   assert.deepEqual(v, { scale: 2, x: -100, y: -50 });

@@ -24,6 +24,8 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | `↑` `↓` | pan while zoomed |
 | `[` `]`, PageUp / PageDown | previous / next picture |
 | `c` | compare: the picture beside the one before it (the first beside the second), zoomed together |
+| strip click / shift+click | show that picture / pick it as compare's left one (A); the shown one is B |
+| `t` | hide or show the thumbnail strip |
 | `f` | full window or back |
 | `Esc` | leave full window, else close |
 

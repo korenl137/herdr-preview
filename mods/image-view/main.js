@@ -20,6 +20,8 @@ export default class ImageView extends View {
   init(_props, cx) {
     this.box = { width: 0, height: 0 };
     this.compare = false;
+    this.pick = null; // src shift+clicked in the strip: compare's left picture
+    this.strip = true;
     this.reset();
     // A window doesn't take the keyboard when it opens; take it once it is drawn.
     this.keys = cx.focus_handle();
@@ -73,7 +75,8 @@ export default class ImageView extends View {
     const src = p.src ?? shared(SRC);
     const i = history.findIndex((h) => h.src === src);
     const cur = history[i] ?? { src, label: src ?? "No picture" };
-    const pair = comparePair(history, i);
+    if (this.pick && !history.some((h) => h.src === this.pick)) this.pick = null;
+    const pair = comparePair(history, i, this.pick);
     const other = pair ? (pair.left === cur ? pair.right : pair.left) : null;
     const { left, right } = pair ?? {};
     if (src !== this.src) { this.src = src; this.reset(); }
@@ -102,6 +105,7 @@ export default class ImageView extends View {
       "-": () => { const c = centre(); this.zoomAt(1 / 1.5, c.x, c.y); },
       "0": () => this.reset(),
       c: () => { if (other) { this.compare = !this.compare; this.reset(); } },
+      t: () => { this.strip = !this.strip; },
       f: () => p.overlay && openWindow(!full, p.overlay),
       escape: () => p.overlay && (full ? openWindow(false, p.overlay) : (setShared(FULL, false), closeOverlay(p.overlay))),
     };
@@ -132,6 +136,29 @@ export default class ImageView extends View {
       // h_flex centres its children vertically; stretch them or the panes get no height.
       .child(h_flex().items_stretch().flex_1().min_h(0).gap(8)
         .when(this.compare, (el) => el.child(this.viewport("left", left.src, left.label, t, z)))
-        .child(this.compare ? this.viewport("right", right.src, right.label, t, z) : this.viewport("right", cur.src, cur.label, t, z)));
+        .child(this.compare ? this.viewport("right", right.src, right.label, t, z) : this.viewport("right", cur.src, cur.label, t, z)))
+      .when(this.strip && history.length > 1, (el) => el.child(this.thumbnails(history, i, left, t)));
+  }
+
+  // Click shows a picture; shift+click picks it as compare's left one and turns compare on.
+  thumbnails(history, i, left, t) {
+    return h_flex().id("strip").h(64).flex_none().gap(6).overflow_x_scrollbar()
+      .children(history.map((h, j) => {
+        const shown = j === i, picked = this.compare && left?.src === h.src;
+        return div().id(`thumb-${j}`).relative().flex_none().w(84).h(56).rounded(4).overflow_hidden()
+          .bg(t.background).border(2).border_color(shown ? t.accent : picked ? t.muted : t.border)
+          .hover((s) => s.border_color(shown ? t.accent : t.foreground))
+          .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); this.keys.focus(); })
+          .on_click((e, cx) => {
+            if (e.modifiers.shift) {
+              if (!shown) { this.pick = h.src; this.compare = true; this.reset(); }
+            } else setShared(SRC, h.src);
+            cx.notify();
+          })
+          .child(image(h.src).size_full())
+          .when(shown || picked, (el) => el.child(div().absolute().top(2).left(2).px(4).rounded(3)
+            .bg(shown ? t.accent : t.muted).text_color(shown ? t.accent_foreground : t.background).text_size(10)
+            .child(shown ? (this.compare ? "B" : "●") : "A")));
+      }));
   }
 }

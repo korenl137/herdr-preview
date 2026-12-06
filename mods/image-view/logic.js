@@ -38,8 +38,11 @@ export function remember(history, entry, keep = KEEP) {
   return { history: next, dropped };
 }
 
-// Compare pairs picture i with the one before it, or with the next one when it is the first; older on the left.
-export function comparePair(history, i) {
+// Compare pairs picture i with the picked one (left) when there is a pick, else with the one before it,
+// or with the next one when it is the first; then older on the left.
+export function comparePair(history, i, pick) {
+  const picked = pick && pick !== history[i]?.src ? history.find((h) => h.src === pick) : null;
+  if (i >= 0 && history[i] && picked) return { left: picked, right: history[i] };
   const j = i > 0 ? i - 1 : i + 1;
   const other = history[j];
   if (i < 0 || !history[i] || !other) return null;
