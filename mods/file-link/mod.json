@@ -1,0 +1,1 @@
+{"place":"none","link_handlers":[{"kind":"file","pattern":"(?i)\\.(csv|tsv|xlsx|xlsm|md|markdown|txt|log|json|jsonc|ya?ml|toml|ini|cfg|conf|xml|html?|css|s[ac]ss|m?[jt]sx?|cjs|py|rs|go|java|kt|c|h|cc|cpp|hpp|cs|rb|php|sh|bash|zsh|fish|ps1|lua|sql|r|jl|tex|bib|diff|patch)$"}]}

@@ -5,6 +5,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 | Mod | What it does |
 |---|---|
 | `image-view` | Ctrl/Cmd+click a picture path (png, jpg, gif, webp, bmp, svg) in any terminal, local or on another machine, and it opens in a window: zoom, pan, previous/next, compare two pictures, full window |
+| `file-link` | Ctrl/Cmd+click a text, code or table file in any terminal, local or remote, and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
 
 ## image-view
 
@@ -28,6 +29,12 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 
 The last 20 pictures are kept. The list lives in the app's shared state, so it starts empty after an app restart; the first click then clears the old cache files.
 
+## file-link
+
+Herdr has no opener for a file clicked in a remote terminal, so there the click did nothing.
+`file-link` hands the file and its machine to the viewer (`tab.new` with `{ file, on }`), which reads it there.
+Markdown shows as highlighted source, not rendered. A second click on the same file opens a second tab.
+
 ## Install
 
 ```sh
@@ -44,4 +51,5 @@ Install it on the machine that runs the app window, not the one that runs the co
 ```sh
 node --test tests/
 herdr-app check mods/image-view
+herdr-app check mods/file-link
 ```

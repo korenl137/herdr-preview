@@ -1,0 +1,21 @@
+// Which installed viewer opens a clicked file; tests/route.test.mjs covers it.
+// Same list as mod.json's link rule, which can't import it.
+export const SHEETS = /\.(csv|tsv|xlsx|xlsm)$/i;
+export const TEXT = /\.(md|markdown|txt|log|json|jsonc|ya?ml|toml|ini|cfg|conf|xml|html?|css|s[ac]ss|m?[jt]sx?|cjs|py|rs|go|java|kt|c|h|cc|cpp|hpp|cs|rb|php|sh|bash|zsh|fish|ps1|lua|sql|r|jl|tex|bib|diff|patch)$/i;
+
+// The clicked file as an absolute path on the terminal's machine, or null. Remote clicks have no link.path.
+// A copy of image-view's resolvePath, so either mod installs alone.
+export function resolvePath(link, cwd) {
+  let path = link.path ?? link.raw ?? "";
+  if (path.startsWith("file://")) path = decodeURIComponent(path.replace(/^file:\/\/[^/]*/, ""));
+  if (path.startsWith("/")) return path;
+  if (!cwd || !path) return null;
+  return `${cwd.replace(/\/$/, "")}/${path}`;
+}
+
+// sheet-viewer and file-browser are Herdr Islands mods; both take { file, on } props.
+export function viewerFor(path) {
+  if (SHEETS.test(path)) return "sheet-viewer";
+  if (TEXT.test(path)) return "file-browser";
+  return null;
+}
