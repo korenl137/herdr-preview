@@ -8,9 +8,10 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 
 ## image-view
 
-The handler copies the clicked file into `mods/image-view/cache/` under the app home, because `image()` reads only there.
+The handler copies the clicked file into `mods/image-view/.cache/` under the app home, because `image()` reads only there.
 A file on another machine comes over herdr-core with `hc exec --on <machine> cat` (`hc file read` refuses binary files).
-The same file always gets the same cache name, so clicking it again after it changed refreshes the open window.
+Each copy gets a fresh name, because the app keeps showing a cached picture when its file is overwritten in place; click a changed file again to see the new version.
+The folder is hidden so saving into it neither reloads the mod nor counts as a local edit for herdr-mod-manager.
 
 | Input | Action |
 |---|---|

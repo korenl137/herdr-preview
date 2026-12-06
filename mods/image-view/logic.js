@@ -19,17 +19,22 @@ export function resolvePath(link, cwd) {
   return `${cwd.replace(/\/$/, "")}/${path}`;
 }
 
-// Same machine and path give the same name; the extension stays so the image loader knows the format.
-export function cacheName(machine, path) {
+// Which file a click means, across clicks.
+export const fileKey = (machine, path) => `${machine ?? ""}:${path}`;
+
+// Every copy gets a fresh name (the stamp): the app caches a picture by path, so an overwrite in place
+// would keep showing the old one. The extension stays so the image loader knows the format.
+export function cacheName(machine, path, stamp) {
   const ext = path.includes(".") ? path.split(".").pop().toLowerCase() : "img";
-  return `${hash(`${machine ?? ""}:${path}`)}.${ext}`;
+  return `${hash(fileKey(machine, path))}-${stamp}.${ext}`;
 }
 
-// Adds a picture to the end (a repeat moves there) and returns what fell off past `keep`.
+// Adds a picture to the end; an earlier copy of the same file and anything past `keep` come back as dropped.
 export function remember(history, entry, keep = KEEP) {
-  const next = history.filter((h) => h.src !== entry.src);
+  const dropped = history.filter((h) => h.key === entry.key);
+  const next = history.filter((h) => h.key !== entry.key);
   next.push(entry);
-  const dropped = next.splice(0, Math.max(0, next.length - keep));
+  dropped.push(...next.splice(0, Math.max(0, next.length - keep)));
   return { history: next, dropped };
 }
 
