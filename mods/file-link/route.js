@@ -7,7 +7,11 @@ export const TEXT = /\.(md|markdown|txt|log|json|jsonc|ya?ml|toml|ini|cfg|conf|x
 // A copy of image-view's resolvePath, so either mod installs alone.
 export function resolvePath(link, cwd) {
   let path = link.path ?? link.raw ?? "";
-  if (path.startsWith("file://")) path = decodeURIComponent(path.replace(/^file:\/\/[^/]*/, ""));
+  // A remote click keeps its :line or #L suffix in raw; link.line carries it apart.
+  if (!link.path && link.line) path = path.replace(/(:\d+(-\d+)?(:\d+)?|#L\d+(-L?\d+)?)$/, "");
+  if (path.startsWith("file://")) {
+    try { path = decodeURIComponent(path.replace(/^file:\/\/[^/]*/, "")); } catch { return null; }
+  }
   if (path.startsWith("/")) return path;
   if (!cwd || !path) return null;
   return `${cwd.replace(/\/$/, "")}/${path}`;
