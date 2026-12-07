@@ -19,22 +19,37 @@ export function resolvePath(link, cwd) {
   return `${cwd.replace(/\/$/, "")}/${path}`;
 }
 
-// Same machine and path give the same name; the extension stays so the image loader knows the format.
-export function cacheName(machine, path) {
-  const ext = path.includes(".") ? path.split(".").pop().toLowerCase() : "img";
-  return `${hash(`${machine ?? ""}:${path}`)}.${ext}`;
+// Which file a click means, across clicks.
+export const fileKey = (machine, path) => `${machine ?? ""}:${path}`;
+
+// With WSL, appHome() is a Windows path while exec runs in the distro: C:\x becomes /mnt/c/x.
+// shortcut: assumes WSL's default /mnt automount root; ask `wslpath -u` if that ever changes.
+export function shellPath(p) {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+  return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
 }
 
-// Adds a picture to the end (a repeat moves there) and returns what fell off past `keep`.
+// Every copy gets a fresh name (the stamp): the app caches a picture by path, so an overwrite in place
+// would keep showing the old one. The extension stays so the image loader knows the format.
+export function cacheName(machine, path, stamp) {
+  const ext = path.includes(".") ? path.split(".").pop().toLowerCase() : "img";
+  return `${hash(fileKey(machine, path))}-${stamp}.${ext}`;
+}
+
+// Adds a picture to the end; an earlier copy of the same file and anything past `keep` come back as dropped.
 export function remember(history, entry, keep = KEEP) {
-  const next = history.filter((h) => h.src !== entry.src);
+  const dropped = history.filter((h) => h.key === entry.key);
+  const next = history.filter((h) => h.key !== entry.key);
   next.push(entry);
-  const dropped = next.splice(0, Math.max(0, next.length - keep));
+  dropped.push(...next.splice(0, Math.max(0, next.length - keep)));
   return { history: next, dropped };
 }
 
-// Compare pairs picture i with the one before it, or with the next one when it is the first; older on the left.
-export function comparePair(history, i) {
+// Compare pairs picture i with the picked one (left) when there is a pick, else with the one before it,
+// or with the next one when it is the first; then older on the left.
+export function comparePair(history, i, pick) {
+  const picked = pick && pick !== history[i]?.src ? history.find((h) => h.src === pick) : null;
+  if (i >= 0 && history[i] && picked) return { left: picked, right: history[i] };
   const j = i > 0 ? i - 1 : i + 1;
   const other = history[j];
   if (i < 0 || !history[i] || !other) return null;

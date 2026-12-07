@@ -1,14 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
-test("cache names are stable per machine and path and keep the extension", () => {
-  assert.equal(cacheName("wsl", "/a/b.PNG"), cacheName("wsl", "/a/b.PNG"));
-  assert.notEqual(cacheName("wsl", "/a/b.png"), cacheName("", "/a/b.png"));
-  assert.match(cacheName("wsl", "/a/b.JPG"), /^[0-9a-f]{8}\.jpg$/);
-  assert.match(cacheName(null, "/a/noext"), /\.img$/);
+test("shell paths: a Windows app home maps to the WSL mount, other paths stay", () => {
+  assert.equal(shellPath("C:\\Users\\Yun\\.config\\herdr-app"), "/mnt/c/Users/Yun/.config/herdr-app");
+  assert.equal(shellPath("D:/x y/z"), "/mnt/d/x y/z");
+  assert.equal(shellPath("/home/yun/.config/herdr-app"), "/home/yun/.config/herdr-app");
+});
+
+test("cache names: one prefix per machine and path, a fresh stamp per copy, the extension kept", () => {
+  assert.equal(cacheName("wsl", "/a/b.PNG", "s1"), cacheName("wsl", "/a/b.PNG", "s1"));
+  assert.notEqual(cacheName("wsl", "/a/b.png", "s1"), cacheName("wsl", "/a/b.png", "s2"));
+  assert.notEqual(cacheName("wsl", "/a/b.png", "s1"), cacheName("", "/a/b.png", "s1"));
+  assert.match(cacheName("wsl", "/a/b.JPG", "k2"), /^[0-9a-f]{8}-k2\.jpg$/);
+  assert.match(cacheName(null, "/a/noext", "k2"), /\.img$/);
   assert.equal(hash(""), "811c9dc5");
 });
 
@@ -22,10 +29,12 @@ test("paths: remote raw, file URIs, relative to cwd, and unplaceable", () => {
   assert.equal(resolvePath({ path: null, raw: "" }, "/work"), null);
 });
 
-test("history moves a repeat to the end and drops past the limit", () => {
-  const e = (n) => ({ src: `s${n}`, label: `l${n}` });
-  let h = [e(1), e(2), e(3)];
-  assert.deepEqual(remember(h, e(1)).history.map((x) => x.src), ["s2", "s3", "s1"]);
+test("history: a new copy of a file replaces its old one at the end; past the limit the oldest drop", () => {
+  const e = (n, v = "") => ({ key: fileKey("m", `/p${n}`), src: `s${n}${v}`, label: `l${n}` });
+  const h = [e(1), e(2), e(3)];
+  const again = remember(h, e(1, "b"));
+  assert.deepEqual(again.history.map((x) => x.src), ["s2", "s3", "s1b"]);
+  assert.deepEqual(again.dropped.map((x) => x.src), ["s1"]);
   const many = Array.from({ length: KEEP }, (_, n) => e(n));
   const r = remember(many, e("new"));
   assert.equal(r.history.length, KEEP);
@@ -39,6 +48,15 @@ test("compare pairs with the previous picture, the first with the second, older 
   assert.deepEqual(comparePair(h, 0), { left: h[0], right: h[1] });
   assert.equal(comparePair([h[0]], 0), null);
   assert.equal(comparePair(h, -1), null);
+});
+
+test("a picked picture becomes compare's left one; a pick equal to the shown one or gone falls back", () => {
+  const h = ["a", "b", "c", "d"].map((src) => ({ src }));
+  assert.deepEqual(comparePair(h, 3, "a"), { left: h[0], right: h[3] });
+  assert.deepEqual(comparePair(h, 0, "c"), { left: h[2], right: h[0] });
+  assert.deepEqual(comparePair(h, 2, "c"), { left: h[1], right: h[2] });
+  assert.deepEqual(comparePair(h, 2, "gone"), { left: h[1], right: h[2] });
+  assert.equal(comparePair([h[0]], 0, "a"), null);
 });
 
 test("zoom keeps the pointer's point still, stops at the limits and never leaves a gap", () => {
