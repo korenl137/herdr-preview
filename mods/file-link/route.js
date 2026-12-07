@@ -13,6 +13,13 @@ export function resolvePath(link, cwd) {
   return `${cwd.replace(/\/$/, "")}/${path}`;
 }
 
+// With WSL, appHome() is a Windows path while exec runs in the distro: C:\x becomes /mnt/c/x.
+// A copy of image-view's shellPath, so either mod installs alone.
+export function shellPath(p) {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+  return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
+}
+
 // sheet-viewer and file-browser are Herdr Islands mods; both take { file, on } props.
 export function viewerFor(path) {
   if (SHEETS.test(path)) return "sheet-viewer";

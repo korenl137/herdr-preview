@@ -5,7 +5,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 | Mod | What it does |
 |---|---|
 | `image-view` | Ctrl/Cmd+click a picture path (png, jpg, gif, webp, bmp, svg) in any terminal, local or on another machine, and it opens in a window: zoom, pan, previous/next, compare two pictures, full window |
-| `file-link` | Ctrl/Cmd+click a text, code or table file in a terminal on another machine, and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
+| `file-link` | Ctrl/Cmd+click a text, code or table file in a terminal on another machine (or any terminal in the Windows app with WSL), and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
 
 ## image-view
 
@@ -40,6 +40,7 @@ The last 20 pictures are kept. The list lives in the app's shared state, so it s
 
 Herdr has no opener for a file clicked in a remote terminal, so there the click did nothing.
 Local terminals keep the app's usual opener; `file-link` passes those clicks on.
+On Windows with WSL that opener hands the file to a Windows app, so there `file-link` opens local clicks in the viewers too; a table goes to `sheet-viewer` as a copy in `mods/file-link/.cache/`, because that viewer can't read a distro path from there.
 `file-link` hands the file and its machine to the viewer (`tab.new` with `{ file, on }`), which reads it there.
 Markdown shows as highlighted source, not rendered. A second click on the same file opens a second tab.
 
