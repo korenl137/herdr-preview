@@ -51,19 +51,20 @@ herdr-mod-manager inspect <path-to-this-checkout>
 herdr-mod-manager install <path-to-this-checkout> --accept
 ```
 
-That installs `image-view`. herdr-mod-manager only finds mods with a `main.js` and installs a whole source at once (it stops if any of its mods is already there), so copy `mods/file-link`, a link handler without a view, by hand: `cp -r mods/file-link ~/.config/herdr-app/mods/`. From a WSL checkout for the Windows app, the target is the Windows app home: `/mnt/c/Users/<you>/.config/herdr-app/mods/`.
-Update with `git pull` in the checkout, then `herdr-mod-manager update image-view`, and copy `mods/file-link` again if it changed.
+That installs both mods (herdr-mod-manager 2026-12-07 or later; an older one finds only `image-view`, so copy `mods/file-link` into `~/.config/herdr-app/mods/` by hand).
+With one of them already installed, add the other with `--mod <name>`, for example `--mod file-link`.
+Update with `git pull` in the checkout, then `herdr-mod-manager update image-view` and `herdr-mod-manager update file-link`.
 The first time a mod with link rules appears on a personal layout, herdr-app adds it to that layout's `link_handlers`.
 Install it on the machine that runs the app window, not the one that runs the core.
 
 On Windows with WSL, mods run their programs inside the distro while the app home stays on Windows, so `image-view` maps `C:\...` to `/mnt/c/...` and copies and saves through Windows PowerShell.
-To install from a checkout inside WSL, run the Windows `herdr-mod-manager` with the paths spelled out, because started from WSL it gets no HOME and installs under the current folder:
+To install from a checkout inside WSL, run the Windows `herdr-mod-manager` with a `file://` source; it clones with git, so a `\\wsl.localhost\...` path fails:
 
 ```powershell
-herdr-mod-manager --app-home "$env:USERPROFILE\.config\herdr-app" --state "$env:USERPROFILE\.config\herdr-mod-manager" install file:////wsl.localhost/<distro>/<path-to-this-checkout> --accept
+herdr-mod-manager install file:////wsl.localhost/<distro>/<path-to-this-checkout> --accept
 ```
 
-The manager clones the source with git, so a `\\wsl.localhost\...` path fails; the `file:////wsl.localhost/...` form works.
+An older manager started from WSL gets no HOME and installs under the current folder; there, add `--app-home "$env:USERPROFILE\.config\herdr-app" --state "$env:USERPROFILE\.config\herdr-mod-manager"`.
 
 ## Check
 
