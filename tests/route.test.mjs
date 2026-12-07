@@ -17,7 +17,7 @@ test("tables go to sheet-viewer, text and code to file-browser, the rest pass", 
 });
 
 test("its resolvePath copy agrees with image-view's", () => {
-  const cases = [[{ path: null, raw: "/t/a.md" }, "/w"], [{ path: null, raw: "file:///t/a%20b.md" }, null], [{ path: null, raw: "r.md" }, "/w/"], [{ path: null, raw: "r.md" }, null]];
+  const cases = [[{ path: null, raw: "a.md:3", line: 3 }, "/w"], [{ path: null, raw: "file:///%E0%A4%A" }, null], [{ path: null, raw: "/t/a.md" }, "/w"], [{ path: null, raw: "file:///t/a%20b.md" }, null], [{ path: null, raw: "r.md" }, "/w/"], [{ path: null, raw: "r.md" }, null]];
   for (const [l, c] of cases) assert.equal(resolvePath(l, c), imageResolvePath(l, c));
   for (const p of ["C:\\Users\\a b\\x", "/home/a"]) assert.equal(shellPath(p), imageShellPath(p));
 });

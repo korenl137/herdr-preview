@@ -18,10 +18,11 @@ export async function handleLink({ link, source }) {
   if (!source.machine && mod === "sheet-viewer") {
     // Under WSL, sheet-viewer can read a local file only in the Windows home (its copy fallback calls
     // powershell, which mods can't run from the distro), so it gets a copy in the app home.
-    // shortcut: copies older than a day are cleared on the next table click.
+    // shortcut: copies older than a day are cleared on the next table click, so a tab reopened after that
+    // shows an error; click the file again.
     const copy = `${Date.now().toString(36)}-${name}`;
     const r = await exec("sh", ["-c", 'mkdir -p "$1" && find "$1" -type f -mmin +1440 -delete && cp "$2" "$1/$3"',
-      "sh", `${shellPath(appHome())}/mods/file-link/.cache`, path, copy]);
+      "sh", `${shellPath(appHome())}/mods/file-link/.cache`, path, copy]).catch((e) => ({ code: -1, stdout: "", stderr: String(e?.message ?? e) }));
     if (r.code !== 0) {
       notify({ title: "file-link: can't copy the table", body: `${path}\n${(r.stderr || r.stdout).trim()}`.slice(0, 400), level: "error" });
       return "handled";

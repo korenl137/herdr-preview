@@ -4,6 +4,15 @@ import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair
 
 const box = { width: 400, height: 300 };
 
+test("paths: a remote :line or #L suffix is dropped, a malformed file URI gives null", () => {
+  assert.equal(resolvePath({ path: null, raw: "src/a.md:42", line: 42 }, "/w"), "/w/src/a.md");
+  assert.equal(resolvePath({ path: null, raw: "/t/a.md:4:2", line: 4, column: 2 }, null), "/t/a.md");
+  assert.equal(resolvePath({ path: null, raw: "/t/a.md#L5-L12", line: 5 }, null), "/t/a.md");
+  assert.equal(resolvePath({ path: null, raw: "/t/a.md:5-12", line: 5 }, null), "/t/a.md");
+  assert.equal(resolvePath({ path: null, raw: "/t/v2:1.png" }, null), "/t/v2:1.png");
+  assert.equal(resolvePath({ path: null, raw: "file:///t/%E0%A4%A.png" }, null), null);
+});
+
 test("shell paths: a Windows app home maps to the WSL mount, other paths stay", () => {
   assert.equal(shellPath("C:\\Users\\Yun\\.config\\herdr-app"), "/mnt/c/Users/Yun/.config/herdr-app");
   assert.equal(shellPath("D:/x y/z"), "/mnt/d/x y/z");

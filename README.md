@@ -32,9 +32,9 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | `s`, Save | save the selected (or shown) pictures to Downloads on the app's machine, under their names |
 | `?` | list these keys |
 | `f` | full window or back |
-| `Esc` | leave full window, else close |
+| `Esc` | close the key list, else clear the selection, else leave full window, else close |
 
-The last 20 pictures are kept. The list lives in the app's shared state, so it starts empty after an app restart; the first click then clears the old cache files.
+The last 20 pictures are kept, in the app's shared state (saved across restarts). After each successful copy, cache files that no kept picture names and that are older than a minute are removed.
 
 ## file-link
 
@@ -51,7 +51,7 @@ herdr-mod-manager inspect <path-to-this-checkout>
 herdr-mod-manager install <path-to-this-checkout> --accept
 ```
 
-That installs `image-view`. herdr-mod-manager only finds mods with a `main.js` and installs a whole source at once (it stops if any of its mods is already there), so copy `mods/file-link`, a link handler without a view, by hand: `cp -r mods/file-link ~/.config/herdr-app/mods/`.
+That installs `image-view`. herdr-mod-manager only finds mods with a `main.js` and installs a whole source at once (it stops if any of its mods is already there), so copy `mods/file-link`, a link handler without a view, by hand: `cp -r mods/file-link ~/.config/herdr-app/mods/`. From a WSL checkout for the Windows app, the target is the Windows app home: `/mnt/c/Users/<you>/.config/herdr-app/mods/`.
 Update with `git pull` in the checkout, then `herdr-mod-manager update image-view`, and copy `mods/file-link` again if it changed.
 The first time a mod with link rules appears on a personal layout, herdr-app adds it to that layout's `link_handlers`.
 Install it on the machine that runs the app window, not the one that runs the core.
