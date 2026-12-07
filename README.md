@@ -27,7 +27,7 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | strip click / shift+click | show that picture / pick it as compare's left one (A); the shown one is B |
 | `t` | hide or show the thumbnail strip |
 | strip ctrl+click, `x` | select a thumbnail / the shown picture (Esc clears) |
-| `y`, Copy | copy the shown picture to the clipboard (Linux: wl-copy or xclip) |
+| `y`, Copy | copy the shown picture to the clipboard (Linux: wl-copy or xclip; Windows with WSL: PowerShell, which can't copy svg or webp) |
 | `Y` | copy the original paths of the selected (or shown) pictures as text |
 | `s`, Save | save the selected (or shown) pictures to Downloads on the app's machine, under their names |
 | `?` | list these keys |
@@ -54,6 +54,15 @@ That installs `image-view`. herdr-mod-manager only finds mods with a `main.js` a
 Update with `git pull` in the checkout, then `herdr-mod-manager update image-view`, and copy `mods/file-link` again if it changed.
 The first time a mod with link rules appears on a personal layout, herdr-app adds it to that layout's `link_handlers`.
 Install it on the machine that runs the app window, not the one that runs the core.
+
+On Windows with WSL, mods run their programs inside the distro while the app home stays on Windows, so `image-view` maps `C:\...` to `/mnt/c/...` and copies and saves through Windows PowerShell.
+To install from a checkout inside WSL, run the Windows `herdr-mod-manager` with the paths spelled out, because started from WSL it gets no HOME and installs under the current folder:
+
+```powershell
+herdr-mod-manager --app-home "$env:USERPROFILE\.config\herdr-app" --state "$env:USERPROFILE\.config\herdr-mod-manager" install file:////wsl.localhost/<distro>/<path-to-this-checkout> --accept
+```
+
+The manager clones the source with git, so a `\\wsl.localhost\...` path fails; the `file:////wsl.localhost/...` form works.
 
 ## Check
 

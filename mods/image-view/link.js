@@ -1,5 +1,5 @@
 import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
-import { resolvePath, cacheName, fileKey, remember } from "./logic.js";
+import { resolvePath, cacheName, fileKey, remember, shellPath } from "./logic.js";
 
 // Copies a clicked picture into the app home (image() reads only there) and shows it.
 export async function handleLink(click) {
@@ -7,7 +7,8 @@ export async function handleLink(click) {
   const { link, source } = click;
   // Hidden folder: a visible file saved in the mod folder reloads the mod, and herdr-mod-manager
   // would count it as a local edit.
-  const dir = `${appHome()}/mods/image-view/.cache`;
+  const home = shellPath(appHome());
+  const dir = `${home}/mods/image-view/.cache`;
   await exec("sh", ["-c", 'mkdir -p "$1" && printf %s "$2" > "$1/last-click.json"', "sh", dir, JSON.stringify(click, null, 2)]);
 
   const path = resolvePath(link, source.cwd);
@@ -31,7 +32,7 @@ export async function handleLink(click) {
   const src = `mods/image-view/.cache/${name}`;
   const { history, dropped } = remember(before?.length ? before : [], { key: fileKey(machine, path), src, label });
   // shortcut: history lives in shared state, so it is gone after an app restart; the next click clears the orphaned files.
-  if (dropped.length) await exec("rm", ["-f", ...dropped.map((h) => `${appHome()}/${h.src}`)]);
+  if (dropped.length) await exec("rm", ["-f", ...dropped.map((h) => `${home}/${h.src}`)]);
   setShared("image-view.history", history);
   setShared("image-view.src", src);
   // Same sizes as openWindow in main.js; kept here so the handler doesn't load the view module.

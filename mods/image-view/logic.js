@@ -22,6 +22,13 @@ export function resolvePath(link, cwd) {
 // Which file a click means, across clicks.
 export const fileKey = (machine, path) => `${machine ?? ""}:${path}`;
 
+// With WSL, appHome() is a Windows path while exec runs in the distro: C:\x becomes /mnt/c/x.
+// shortcut: assumes WSL's default /mnt automount root; ask `wslpath -u` if that ever changes.
+export function shellPath(p) {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+  return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
+}
+
 // Every copy gets a fresh name (the stamp): the app caches a picture by path, so an overwrite in place
 // would keep showing the old one. The extension stays so the image loader knows the format.
 export function cacheName(machine, path, stamp) {

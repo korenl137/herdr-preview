@@ -1,8 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
+
+test("shell paths: a Windows app home maps to the WSL mount, other paths stay", () => {
+  assert.equal(shellPath("C:\\Users\\Yun\\.config\\herdr-app"), "/mnt/c/Users/Yun/.config/herdr-app");
+  assert.equal(shellPath("D:/x y/z"), "/mnt/d/x y/z");
+  assert.equal(shellPath("/home/yun/.config/herdr-app"), "/home/yun/.config/herdr-app");
+});
 
 test("cache names: one prefix per machine and path, a fresh stamp per copy, the extension kept", () => {
   assert.equal(cacheName("wsl", "/a/b.PNG", "s1"), cacheName("wsl", "/a/b.PNG", "s1"));
