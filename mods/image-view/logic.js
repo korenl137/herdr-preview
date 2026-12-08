@@ -62,6 +62,21 @@ export function remember(history, entry, keep = KEEP) {
   return { history: next, dropped };
 }
 
+// Drops the pictures in srcs. When the shown one goes, the one before it in its terminal shows, else the next.
+export function remove(history, srcs, shown) {
+  const next = history.filter((h) => !srcs.has(h.src));
+  if (!srcs.has(shown)) return { history: next, src: shown };
+  const at = history.findIndex((h) => h.src === shown);
+  const left = (h) => h.term === history[at]?.term && !srcs.has(h.src);
+  return { history: next, src: (history.slice(0, at).reverse().find(left) ?? history.slice(at).find(left))?.src ?? null };
+}
+
+// A fresh copy takes its entry's place.
+export const swap = (history, old, src) => history.map((h) => (h.src === old ? { ...h, src } : h));
+
+// fileKey backwards; machine names have no colon.
+export const fromKey = (key) => ({ machine: key.slice(0, key.indexOf(":")), path: key.slice(key.indexOf(":") + 1) });
+
 // Compare pairs picture i with the picked one (left) when there is a pick, else with the one before it,
 // or with the next one when it is the first; then older on the left.
 export function comparePair(history, i, pick) {

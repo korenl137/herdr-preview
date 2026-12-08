@@ -1,8 +1,9 @@
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, theme, shared, setShared, settings, openOverlay, closeOverlay, checking } from "herdr";
+import { fetchPicture } from "./link.js";
 
-import { FIT, clamp, zoomAt, pan, comparePair, title } from "./logic.js";
+import { FIT, clamp, zoomAt, pan, comparePair, title, remove, swap, fromKey } from "./logic.js";
 import { copyImage, save } from "./actions.js";
 
 const HELP = [
@@ -15,6 +16,8 @@ const HELP = [
   ["x / Esc", "select shown / clear selection, leave full, close"],
   ["y / Y", "copy picture / copy original paths"],
   ["s", "save selected (or shown) to Downloads"],
+  ["d, Delete", "drop selected (or shown) from the history"],
+  ["r", "copy the shown file again"],
   ["?", "this list"],
 ];
 
@@ -109,6 +112,25 @@ export default class ImageView extends View {
     const z = Number(settings().zoom) || 1;
     const centre = () => ({ x: this.box.width / 2, y: this.box.height / 2 });
     const go = (j) => { if (history[j]) setShared(SRC, history[j].src); };
+    const drop = () => {
+      const srcs = new Set(targets().filter((h) => h.term).map((h) => h.src));
+      if (!srcs.size) return;
+      // The shown one as it is now: a key can arrive before the redraw after a delete or a reload.
+      const next = remove(shared(HISTORY) ?? [], srcs, shared(SRC));
+      setShared(HISTORY, next.history);
+      setShared(SRC, next.src);
+    };
+    // The app caches a picture by path, so a changed file needs a new copy; the old one goes at the next click.
+    const refresh = async () => {
+      if (!cur.key) return;
+      const { machine, path } = fromKey(cur.key);
+      const got = await fetchPicture(machine, path);
+      if (!got.src) return;
+      setShared(HISTORY, swap(shared(HISTORY) ?? [], cur.src, got.src));
+      if (shared(SRC) !== cur.src) return;
+      this.src = got.src; // the same picture, so keep the zoom and place
+      setShared(SRC, got.src);
+    };
     const button = (id, label, act, on = true) => div().id(id).px(6).rounded(4)
       .text_color(on ? t.foreground : t.dim)
       .when(on, (el) => el.hover((s) => s.bg(t.hover)).on_click((_e, cx) => { act(); cx.notify(); }))
@@ -133,6 +155,8 @@ export default class ImageView extends View {
       y: () => cur.src && copyImage(cur),
       Y: (cx) => { const ts = targets(); if (ts.length) cx.write_to_clipboard(ts.map((h) => h.label).join("\n")); },
       s: () => { const ts = targets(); if (ts.length) save(ts); },
+      d: drop, delete: drop,
+      r: () => { refresh(); },
       "?": () => { this.help = !this.help; },
       f: () => p.overlay && openWindow(!full, p.overlay),
       escape: () => this.help ? (this.help = false) : this.selected.size ? this.selected.clear() : p.overlay && (full ? openWindow(false, p.overlay) : (setShared(FULL, false), closeOverlay(p.overlay))),
@@ -154,7 +178,7 @@ export default class ImageView extends View {
           .child(div().text_color(t.dim).child(`${i + 1}/${history.length}`))
           .child(button("next", "›", () => go(i + 1), i >= 0 && i < history.length - 1))
           .child(button("compare", this.compare ? "Single" : "Compare", () => { this.compare = !this.compare; this.reset(); }, Boolean(other))))
-        .child(div().pl(6).text_color(t.dim).child(`${Math.round(this.view.scale * 100)}%`))
+        .child(div().pl(6).text_color(t.dim).child(this.view.scale < 1.05 ? "fit" : `fit ×${this.view.scale.toFixed(1)}`))
         .child(button("out", "−", () => { const c = centre(); this.zoomAt(1 / 1.5, c.x, c.y); }))
         .child(button("fit", "Fit", () => this.reset()))
         .child(button("in", "+", () => { const c = centre(); this.zoomAt(1.5, c.x, c.y); }))
