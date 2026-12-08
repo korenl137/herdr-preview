@@ -20,6 +20,7 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | drag | pan while zoomed |
 | double-click, `0` | fit |
 | `+` `=` / `-` | zoom in / out |
+| `1`, 1:1 | actual size: one picture pixel per window pixel (needs `ffprobe` where the app runs its programs) |
 | `←` `→` | previous / next picture (pan while zoomed) |
 | `↑` `↓` | pan while zoomed |
 | `[` `]`, PageUp / PageDown | previous / next picture |

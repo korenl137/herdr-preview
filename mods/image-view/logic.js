@@ -72,7 +72,7 @@ export function remove(history, srcs, shown) {
 }
 
 // A fresh copy takes its entry's place.
-export const swap = (history, old, src) => history.map((h) => (h.src === old ? { ...h, src } : h));
+export const swap = (history, old, fresh) => history.map((h) => (h.src === old ? { ...h, ...fresh } : h));
 
 // fileKey backwards; machine names have no colon.
 export const fromKey = (key) => ({ machine: key.slice(0, key.indexOf(":")), path: key.slice(key.indexOf(":") + 1) });
@@ -91,13 +91,16 @@ export function comparePair(history, i, pick) {
 // A view is { scale, x, y }: the picture box is box * scale, placed at (x, y) in the viewport.
 export const FIT = Object.freeze({ scale: MIN_SCALE, x: 0, y: 0 });
 
-// The scaled box never leaves a gap at the viewport's edge.
+// The scaled box never leaves a gap at the viewport's edge; one smaller than the viewport (1:1) sits centred.
 export function clamp(view, box) {
-  return {
-    scale: view.scale,
-    x: Math.min(0, Math.max(box.width - box.width * view.scale, view.x)),
-    y: Math.min(0, Math.max(box.height - box.height * view.scale, view.y)),
-  };
+  const at = (side, v) => (view.scale < 1 ? (side - side * view.scale) / 2 : Math.min(0, Math.max(side - side * view.scale, v)));
+  return { scale: view.scale, x: at(box.width, view.x), y: at(box.height, view.y) };
+}
+
+// The picture is drawn contained in the box times the scale; this scale makes its pixels window pixels.
+export function oneToOne(box, size, zoom) {
+  const scale = Math.min(MAX_SCALE, Math.max(size.w / box.width, size.h / box.height) / zoom);
+  return clamp({ scale, x: (box.width - box.width * scale) / 2, y: (box.height - box.height * scale) / 2 }, box);
 }
 
 // Scales by `factor` keeping the viewport point (px, py) still.

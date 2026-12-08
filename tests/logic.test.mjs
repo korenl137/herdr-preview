@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -112,7 +112,16 @@ test("delete: the shown picture gives way to its neighbour in the same terminal,
 
 test("refresh: the entry keeps its place under the new copy; a key gives back machine and path", () => {
   const h = [{ src: "s1", key: "k" }, { src: "s2" }];
-  assert.deepEqual(swap(h, "s1", "s9"), [{ src: "s9", key: "k" }, { src: "s2" }]);
+  assert.deepEqual(swap(h, "s1", { src: "s9", w: 2 }), [{ src: "s9", key: "k", w: 2 }, { src: "s2" }]);
   assert.deepEqual(fromKey(fileKey("box", "/a:b.png")), { machine: "box", path: "/a:b.png" });
   assert.deepEqual(fromKey(fileKey(null, "/a.png")), { machine: "", path: "/a.png" });
+});
+
+test("1:1: one picture pixel per window pixel, centred when it is the smaller side, capped, and stays so", () => {
+  assert.deepEqual(oneToOne(box, { w: 800, h: 300 }, 1), { scale: 2, x: -200, y: -150 });
+  assert.deepEqual(oneToOne(box, { w: 800, h: 300 }, 2), { scale: 1, x: 0, y: 0 });
+  const small = oneToOne(box, { w: 100, h: 150 }, 1);
+  assert.deepEqual(small, { scale: 0.5, x: 100, y: 75 });
+  assert.deepEqual(clamp(small, box), small); // a resize or redraw keeps it centred
+  assert.equal(oneToOne(box, { w: 100000, h: 10 }, 1).scale, 16);
 });

@@ -3,12 +3,13 @@ import { v_flex, h_flex } from "gpui-base";
 import { props, theme, shared, setShared, settings, openOverlay, closeOverlay, checking } from "herdr";
 import { fetchPicture } from "./link.js";
 
-import { FIT, clamp, zoomAt, pan, comparePair, title, remove, swap, fromKey } from "./logic.js";
+import { FIT, clamp, zoomAt, pan, comparePair, title, remove, swap, fromKey, oneToOne } from "./logic.js";
 import { copyImage, save } from "./actions.js";
 
 const HELP = [
   ["wheel, pinch / drag", "zoom at pointer / pan"],
   ["+ - / 0, double-click", "zoom / fit"],
+  ["1", "actual size"],
   ["← → [ ] PgUp PgDn", "previous / next (← → pan when zoomed)"],
   ["↑ ↓", "pan when zoomed"],
   ["c / f / t", "compare / full window / thumbnails"],
@@ -126,11 +127,13 @@ export default class ImageView extends View {
       const { machine, path } = fromKey(cur.key);
       const got = await fetchPicture(machine, path);
       if (!got.src) return;
-      setShared(HISTORY, swap(shared(HISTORY) ?? [], cur.src, got.src));
+      setShared(HISTORY, swap(shared(HISTORY) ?? [], cur.src, got));
       if (shared(SRC) !== cur.src) return;
       this.src = got.src; // the same picture, so keep the zoom and place
       setShared(SRC, got.src);
     };
+    // Entries copied before sizes were read have none; r copies again.
+    const actual = () => { if (cur.w && this.box.width) this.view = oneToOne(this.box, cur, z); };
     const button = (id, label, act, on = true) => div().id(id).px(6).rounded(4)
       .text_color(on ? t.foreground : t.dim)
       .when(on, (el) => el.hover((s) => s.bg(t.hover)).on_click((_e, cx) => { act(); cx.notify(); }))
@@ -149,6 +152,7 @@ export default class ImageView extends View {
       "=": () => { const c = centre(); this.zoomAt(1.5, c.x, c.y); },
       "-": () => { const c = centre(); this.zoomAt(1 / 1.5, c.x, c.y); },
       "0": () => this.reset(),
+      "1": actual,
       c: () => { if (other) { this.compare = !this.compare; this.reset(); } },
       t: () => { this.strip = !this.strip; },
       x: () => cur.src && toggle(cur.src),
@@ -178,9 +182,10 @@ export default class ImageView extends View {
           .child(div().text_color(t.dim).child(`${i + 1}/${history.length}`))
           .child(button("next", "›", () => go(i + 1), i >= 0 && i < history.length - 1))
           .child(button("compare", this.compare ? "Single" : "Compare", () => { this.compare = !this.compare; this.reset(); }, Boolean(other))))
-        .child(div().pl(6).text_color(t.dim).child(this.view.scale < 1.05 ? "fit" : `fit ×${this.view.scale.toFixed(1)}`))
+        .child(div().pl(6).text_color(t.dim).child(Math.abs(this.view.scale - 1) < 0.05 ? "fit" : `fit ×${this.view.scale.toFixed(1)}`))
         .child(button("out", "−", () => { const c = centre(); this.zoomAt(1 / 1.5, c.x, c.y); }))
         .child(button("fit", "Fit", () => this.reset()))
+        .child(button("actual", "1:1", actual, Boolean(cur.w)))
         .child(button("in", "+", () => { const c = centre(); this.zoomAt(1.5, c.x, c.y); }))
         .when(this.selected.size > 0, (el) => el.child(div().pl(6).text_color(t.accent).child(`${this.selected.size} selected`)))
         .child(button("copy", "Copy", () => cur.src && copyImage(cur), Boolean(cur.src)))
