@@ -11,7 +11,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 
 The handler copies the clicked file into `mods/image-view/.cache/` under the app home, because `image()` reads only there.
 A file on another machine comes over herdr-core with `hc exec --on <machine> cat` (`hc file read` refuses binary files).
-Each copy gets a fresh name, because the app keeps showing a cached picture when its file is overwritten in place; click a changed file again to see the new version.
+Each copy gets a fresh name, because the app keeps showing a cached picture when its file is overwritten in place; click a changed file again, or press `r`, to see the new version.
 The folder is hidden so saving into it neither reloads the mod nor counts as a local edit for herdr-mod-manager.
 
 | Input | Action |
@@ -30,6 +30,8 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | `y`, Copy | copy the shown picture to the clipboard (Linux: wl-copy or xclip; Windows with WSL: PowerShell, which can't copy svg or webp) |
 | `Y` | copy the original paths of the selected (or shown) pictures as text |
 | `s`, Save | save the selected (or shown) pictures to Downloads on the app's machine, under their names |
+| `d`, Delete | drop the selected (or shown) pictures from the history |
+| `r` | copy the shown file again, to see its new version |
 | `?` | list these keys |
 | `f` | full window or back |
 | `Esc` | close the key list, else clear the selection, else leave full window, else close |

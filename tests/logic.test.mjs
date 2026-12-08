@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -100,4 +100,19 @@ test("history: past the total limit the oldest of any terminal drops", () => {
 test("title: the file name comes first, then where it is", () => {
   assert.equal(title("box:/a/long/dir/chart.png"), "chart.png  —  box:/a/long/dir/");
   assert.equal(title("No picture"), "No picture");
+});
+
+test("delete: the shown picture gives way to its neighbour in the same terminal, never another one's", () => {
+  const h = [["a", 1], ["b", 2], ["a", 3], ["a", 4]].map(([term, src]) => ({ term, src }));
+  assert.deepEqual(remove(h, new Set([3]), 3), { history: [h[0], h[1], h[3]], src: 1 });
+  assert.equal(remove(h, new Set([1]), 1).src, 3); // the first has no previous one, so the next
+  assert.equal(remove(h, new Set([4]), 1).src, 1); // the shown one stays
+  assert.equal(remove(h, new Set([1, 3, 4]), 3).src, null);
+});
+
+test("refresh: the entry keeps its place under the new copy; a key gives back machine and path", () => {
+  const h = [{ src: "s1", key: "k" }, { src: "s2" }];
+  assert.deepEqual(swap(h, "s1", "s9"), [{ src: "s9", key: "k" }, { src: "s2" }]);
+  assert.deepEqual(fromKey(fileKey("box", "/a:b.png")), { machine: "box", path: "/a:b.png" });
+  assert.deepEqual(fromKey(fileKey(null, "/a.png")), { machine: "", path: "/a.png" });
 });

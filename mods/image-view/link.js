@@ -4,29 +4,36 @@ import { resolvePath, cacheName, fileKey, remember, shellPath, termKey } from ".
 // exec rejects when a program can't start or times out; report that like a failed run.
 const run = (cmd, args, opts) => exec(cmd, args, opts).catch((e) => ({ code: -1, stdout: "", stderr: String(e?.message ?? e) }));
 
-// Copies a clicked picture into the app home (image() reads only there) and shows it.
-export async function handleLink(click) {
-  if (checking()) return "pass";
-  const { link, source } = click;
-  // Hidden folder: a visible file saved in the mod folder reloads the mod, and herdr-mod-manager
-  // would count it as a local edit.
-  const dir = `${shellPath(appHome())}/mods/image-view/.cache`;
+// Hidden folder: a visible file saved in the mod folder reloads the mod, and herdr-mod-manager
+// would count it as a local edit.
+const cacheDir = () => `${shellPath(appHome())}/mods/image-view/.cache`;
 
-  const path = resolvePath(link, source.cwd);
-  if (!path) return "pass";
-  const machine = source.machine ?? "";
+// Copies a picture into the app home (image() reads only there): { src }, or { src: null } after saying why.
+export async function fetchPicture(machine, path) {
   const name = cacheName(machine, path, Date.now().toString(36));
   const label = machine ? `${machine}:${path}` : path;
+  if (machine) notify({ title: "image-view: copying…", body: label, timeout: 2500 });
   // Pictures are binary: hc file read refuses them (not_text), hc exec cat passes them byte for byte.
   const r = await run("sh", ["-c",
     'set -e; mkdir -p "$3"; t=$(mktemp); trap \'rm -f "$t"\' EXIT; if [ -n "$1" ]; then hc exec --on "$1" cat "$2" > "$t"; else cat "$2" > "$t"; fi; mv "$t" "$3/$4"',
-    "sh", machine, path, dir, name], { timeout: 25000 });
+    "sh", machine, path, cacheDir(), name], { timeout: 25000 });
   if (r.code !== 0) {
     notify({ title: "image-view: can't copy the picture", body: `${label}\n${r.stderr.trim() || r.stdout.trim()}`.slice(0, 400), level: "error" });
-    return "handled";
+    return { src: null };
   }
+  return { src: `mods/image-view/.cache/${name}`, label };
+}
 
-  const src = `mods/image-view/.cache/${name}`;
+// Shows a clicked picture.
+export async function handleLink(click) {
+  if (checking()) return "pass";
+  const { link, source } = click;
+  const path = resolvePath(link, source.cwd);
+  if (!path) return "pass";
+  const machine = source.machine ?? "";
+  const { src, label } = await fetchPicture(machine, path);
+  if (!src) return "handled";
+
   // Read after the copy, so a click that finished meanwhile keeps its entry. Entries without a term come
   // from an older version, which mixed all terminals; they are dropped.
   const before = shared("image-view.history")?.filter((h) => h.term) ?? [];
@@ -41,6 +48,6 @@ export async function handleLink(click) {
   // A minute's grace spares a copy another click is about to record. Not awaited: the window is open, and the
   // handler has 30 s in all.
   void run("sh", ["-c", 'd=$1; shift; for f in "$d"/*; do [ -f "$f" ] || continue; n=${f##*/}; k=0; for s; do [ "$n" = "$s" ] && k=1; done; [ $k = 1 ] || find "$f" -maxdepth 0 -type f -mmin +1 -delete; done',
-    "sh", dir, ...history.map((h) => h.src.split("/").pop())]);
+    "sh", cacheDir(), ...history.map((h) => h.src.split("/").pop())]);
   return "handled";
 }
