@@ -115,7 +115,8 @@ export default class ImageView extends View {
     const drop = () => {
       const srcs = new Set(targets().filter((h) => h.term).map((h) => h.src));
       if (!srcs.size) return;
-      const next = remove(shared(HISTORY) ?? [], srcs, src);
+      // The shown one as it is now: a key can arrive before the redraw after a delete or a reload.
+      const next = remove(shared(HISTORY) ?? [], srcs, shared(SRC));
       setShared(HISTORY, next.history);
       setShared(SRC, next.src);
     };
@@ -126,7 +127,9 @@ export default class ImageView extends View {
       const got = await fetchPicture(machine, path);
       if (!got.src) return;
       setShared(HISTORY, swap(shared(HISTORY) ?? [], cur.src, got.src));
-      if (shared(SRC) === cur.src) setShared(SRC, got.src);
+      if (shared(SRC) !== cur.src) return;
+      this.src = got.src; // the same picture, so keep the zoom and place
+      setShared(SRC, got.src);
     };
     const button = (id, label, act, on = true) => div().id(id).px(6).rounded(4)
       .text_color(on ? t.foreground : t.dim)
@@ -175,7 +178,7 @@ export default class ImageView extends View {
           .child(div().text_color(t.dim).child(`${i + 1}/${history.length}`))
           .child(button("next", "›", () => go(i + 1), i >= 0 && i < history.length - 1))
           .child(button("compare", this.compare ? "Single" : "Compare", () => { this.compare = !this.compare; this.reset(); }, Boolean(other))))
-        .child(div().pl(6).text_color(t.dim).child(this.view.scale === 1 ? "fit" : `fit ×${this.view.scale.toFixed(1)}`))
+        .child(div().pl(6).text_color(t.dim).child(this.view.scale < 1.05 ? "fit" : `fit ×${this.view.scale.toFixed(1)}`))
         .child(button("out", "−", () => { const c = centre(); this.zoomAt(1 / 1.5, c.x, c.y); }))
         .child(button("fit", "Fit", () => this.reset()))
         .child(button("in", "+", () => { const c = centre(); this.zoomAt(1.5, c.x, c.y); }))
