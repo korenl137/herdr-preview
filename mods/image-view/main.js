@@ -2,7 +2,7 @@ import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, theme, shared, setShared, settings, openOverlay, closeOverlay, checking } from "herdr";
 
-import { FIT, clamp, zoomAt, pan, comparePair } from "./logic.js";
+import { FIT, clamp, zoomAt, pan, comparePair, title } from "./logic.js";
 import { copyImage, save } from "./actions.js";
 
 const HELP = [
@@ -18,7 +18,8 @@ const HELP = [
   ["?", "this list"],
 ];
 
-// link.js keeps these: SRC is the shown picture's app-home path, HISTORY the clicked ones, oldest first.
+// link.js keeps these: SRC is the shown picture's app-home path, HISTORY the clicked ones of every terminal,
+// oldest first. The window shows those of the shown picture's terminal.
 const SRC = "image-view.src", HISTORY = "image-view.history", FULL = "image-view.full";
 
 // Full and windowed use separate keys: one key would remember the full window's top-left spot.
@@ -55,7 +56,7 @@ export default class ImageView extends View {
     const at = (e) => e.local_position ? { x: e.local_position.x / z, y: e.local_position.y / z } : { x: this.box.width / 2, y: this.box.height / 2 };
     const { width: w, height: h } = this.box;
     return v_flex().flex_1().min_w(0).min_h(0).gap(4)
-      .when(this.compare, (el) => el.child(div().truncate().text_color(t.dim).child(label)))
+      .when(this.compare, (el) => el.child(div().truncate().text_color(t.dim).child(title(label))))
       .child(div().id(id).flex_1().min_h(0).relative().overflow_hidden().bg(t.background).rounded(4)
         .on_size_change((size, cx) => { this.box = size; this.clamp(); cx.notify(); })
         .on_scroll_wheel((e, cx) => {
@@ -87,8 +88,10 @@ export default class ImageView extends View {
   render(cx) {
     const t = theme();
     const p = props() ?? {};
-    const history = p.src ? [{ src: p.src, label: p.src }] : (shared(HISTORY) ?? []);
     const src = p.src ?? shared(SRC);
+    const all = p.src ? [{ src: p.src, label: p.src }] : (shared(HISTORY) ?? []);
+    const term = all.find((h) => h.src === src)?.term;
+    const history = all.filter((h) => h.term === term);
     const i = history.findIndex((h) => h.src === src);
     const cur = history[i] ?? { src, label: src ?? "No picture" };
     if (this.pick && !history.some((h) => h.src === this.pick)) this.pick = null;
@@ -145,7 +148,7 @@ export default class ImageView extends View {
       })
       .on_mouse_down("left", () => this.keys.focus()).size_full().bg(t.surface).border(1).border_color(t.border).p(8).gap(6).text_size(12)
       .child(h_flex().gap(4).items_center()
-        .child(div().flex_1().truncate().text_color(t.muted).child(this.compare ? `${left.label}  ↔  ${right.label}` : cur.label))
+        .child(div().flex_1().truncate().text_color(t.muted).child(this.compare ? `${title(left.label)}  ↔  ${title(right.label)}` : title(cur.label)))
         .when(history.length > 1, (el) => el
           .child(button("prev", "‹", () => go(i - 1), i > 0))
           .child(div().text_color(t.dim).child(`${i + 1}/${history.length}`))
@@ -179,7 +182,7 @@ export default class ImageView extends View {
     return h_flex().id("strip").h(64).flex_none().gap(6).overflow_x_scrollbar()
       .children(history.map((h, j) => {
         const shown = j === i, picked = this.compare && left?.src === h.src, sel = this.selected.has(h.src);
-        return div().id(`thumb-${j}`).relative().flex_none().w(84).h(56).rounded(4).overflow_hidden()
+        return div().id(`thumb-${j}`).tooltip(title(h.label)).relative().flex_none().w(84).h(56).rounded(4).overflow_hidden()
           .bg(t.background).border(2).border_color(shown ? t.accent : picked ? t.muted : t.border)
           .hover((s) => s.border_color(shown ? t.accent : t.foreground))
           .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); this.keys.focus(); })

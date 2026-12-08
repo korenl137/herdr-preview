@@ -34,7 +34,9 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | `f` | full window or back |
 | `Esc` | close the key list, else clear the selection, else leave full window, else close |
 
-The last 20 pictures are kept, in the app's shared state (saved across restarts). After each successful copy, cache files that no kept picture names and that are older than a minute are removed.
+Each terminal has its own pictures: the window shows those clicked in the terminal of the shown one, so previous/next and the strip never mix sessions running side by side.
+A terminal's last 20 are kept (200 in all) in the app's shared state (saved across restarts).
+The history belongs to the terminal, not to the agent session in it. After each successful copy, cache files that no kept picture names and that are older than a minute are removed.
 
 ## file-link
 

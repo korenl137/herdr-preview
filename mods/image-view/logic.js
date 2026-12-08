@@ -1,6 +1,6 @@
 // Pure helpers for the view and the link handler; tests/logic.test.mjs covers them.
 
-export const MIN_SCALE = 1, MAX_SCALE = 16, KEEP = 20;
+export const MIN_SCALE = 1, MAX_SCALE = 16, KEEP = 20, KEEP_ALL = 200;
 
 // FNV-1a, so the same file always gets the same cache name.
 export function hash(s) {
@@ -40,12 +40,25 @@ export function cacheName(machine, path, stamp) {
   return `${hash(fileKey(machine, path))}-${stamp}.${ext}`;
 }
 
-// Adds a picture to the end; an earlier copy of the same file and anything past `keep` come back as dropped.
+// A history belongs to one terminal; ids repeat across machines.
+export const termKey = (source) => `${source.machine ?? ""}:${source.terminal}`;
+
+// The file name first, so a long path is cut at its folders.
+export function title(label) {
+  const name = label.slice(label.lastIndexOf("/") + 1);
+  return name === label ? label : `${name}  —  ${label.slice(0, -name.length)}`;
+}
+
+// Adds a picture to the end. One list holds every terminal's pictures: `keep` per terminal, KEEP_ALL in all
+// (ended terminals are never pruned otherwise). An earlier copy and anything past a limit come back as dropped.
 export function remember(history, entry, keep = KEEP) {
-  const dropped = history.filter((h) => h.key === entry.key);
-  const next = history.filter((h) => h.key !== entry.key);
+  const same = (h) => h.term === entry.term;
+  const dropped = history.filter((h) => same(h) && h.key === entry.key);
+  const next = history.filter((h) => !dropped.includes(h));
   next.push(entry);
-  dropped.push(...next.splice(0, Math.max(0, next.length - keep)));
+  let over = next.filter(same).length - keep;
+  for (let i = 0; over > 0; i++) if (same(next[i])) { dropped.push(...next.splice(i--, 1)); over--; }
+  dropped.push(...next.splice(0, Math.max(0, next.length - KEEP_ALL)));
   return { history: next, dropped };
 }
 

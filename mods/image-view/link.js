@@ -1,5 +1,5 @@
 import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
-import { resolvePath, cacheName, fileKey, remember, shellPath } from "./logic.js";
+import { resolvePath, cacheName, fileKey, remember, shellPath, termKey } from "./logic.js";
 
 // exec rejects when a program can't start or times out; report that like a failed run.
 const run = (cmd, args, opts) => exec(cmd, args, opts).catch((e) => ({ code: -1, stdout: "", stderr: String(e?.message ?? e) }));
@@ -27,10 +27,10 @@ export async function handleLink(click) {
   }
 
   const src = `mods/image-view/.cache/${name}`;
-  // Read after the copy, so a click that finished meanwhile keeps its entry. Entries without a key come
-  // from an older version.
-  const before = shared("image-view.history")?.filter((h) => h.key) ?? [];
-  const { history } = remember(before, { key: fileKey(machine, path), src, label });
+  // Read after the copy, so a click that finished meanwhile keeps its entry. Entries without a term come
+  // from an older version, which mixed all terminals; they are dropped.
+  const before = shared("image-view.history")?.filter((h) => h.term) ?? [];
+  const { history } = remember(before, { key: fileKey(machine, path), term: termKey(source), src, label });
   setShared("image-view.history", history);
   setShared("image-view.src", src);
   // Same sizes as openWindow in main.js; kept here so the handler doesn't load the view module.
