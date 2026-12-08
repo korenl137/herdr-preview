@@ -148,7 +148,7 @@ export default class ImageView extends View {
       })
       .on_mouse_down("left", () => this.keys.focus()).size_full().bg(t.surface).border(1).border_color(t.border).p(8).gap(6).text_size(12)
       .child(h_flex().gap(4).items_center()
-        .child(div().flex_1().truncate().text_color(t.muted).child(this.compare ? `${title(left.label)}  ↔  ${title(right.label)}` : title(cur.label)))
+        .child(div().flex_1().truncate().text_color(t.muted).child(this.compare ? `${left.label.split("/").pop()}  ↔  ${right.label.split("/").pop()}` : title(cur.label)))
         .when(history.length > 1, (el) => el
           .child(button("prev", "‹", () => go(i - 1), i > 0))
           .child(div().text_color(t.dim).child(`${i + 1}/${history.length}`))
