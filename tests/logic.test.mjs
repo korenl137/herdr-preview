@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -77,4 +77,27 @@ test("zoom keeps the pointer's point still, stops at the limits and never leaves
   assert.deepEqual(zoomAt(v, 0.1, 0, 0, box), FIT);
   assert.deepEqual(pan(v, 10000, -10000, box), { scale: 2, x: 0, y: -300 });
   assert.deepEqual(clamp({ scale: 1, x: 5, y: -5 }, box), { scale: 1, x: 0, y: 0 });
+});
+
+test("history: each terminal keeps its own; the same id on two machines is two terminals", () => {
+  const here = termKey({ machine: null, terminal: "t2" }), there = termKey({ machine: "box", terminal: "t2" });
+  assert.notEqual(here, there);
+  const e = (term, n) => ({ key: "k" + n, term, src: term + n });
+  let h = remember([e(there, 0)], e(here, 0)).history;
+  assert.equal(h.length, 2); // the same file in another terminal does not replace this one
+  for (let n = 1; n <= KEEP; n++) h = remember(h, e(here, n)).history;
+  assert.equal(h.filter((x) => x.term === here).length, KEEP);
+  assert.deepEqual(h.filter((x) => x.term === there), [e(there, 0)]); // a busy terminal pushes out only its own
+});
+
+test("history: past the total limit the oldest of any terminal drops", () => {
+  const many = Array.from({ length: KEEP_ALL }, (_, n) => ({ key: "k", term: "t" + n, src: "s" + n }));
+  const r = remember(many, { key: "k", term: "new", src: "new" });
+  assert.equal(r.history.length, KEEP_ALL);
+  assert.deepEqual(r.dropped.map((x) => x.src), ["s0"]);
+});
+
+test("title: the file name comes first, then where it is", () => {
+  assert.equal(title("box:/a/long/dir/chart.png"), "chart.png  —  box:/a/long/dir/");
+  assert.equal(title("No picture"), "No picture");
 });
