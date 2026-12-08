@@ -72,7 +72,11 @@ export function remove(history, srcs, shown) {
 }
 
 // A fresh copy takes its entry's place.
-export const swap = (history, old, fresh) => history.map((h) => (h.src === old ? { ...h, ...fresh } : h));
+export const swap = (history, old, fresh) => history.map((h) => {
+  if (h.src !== old) return h;
+  const { w, h: height, ...kept } = h;
+  return { ...kept, ...fresh };
+});
 
 // fileKey backwards; machine names have no colon.
 export const fromKey = (key) => ({ machine: key.slice(0, key.indexOf(":")), path: key.slice(key.indexOf(":") + 1) });
@@ -105,7 +109,9 @@ export function oneToOne(box, size, zoom) {
 
 // Scales by `factor` keeping the viewport point (px, py) still.
 export function zoomAt(view, factor, px, py, box) {
-  const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale * factor));
+  // Below fit only after 1:1 of a small picture; there it may shrink further.
+  const floor = view.scale < MIN_SCALE ? MIN_SCALE / MAX_SCALE : MIN_SCALE;
+  const scale = Math.min(MAX_SCALE, Math.max(floor, view.scale * factor));
   if (scale === MIN_SCALE) return { ...FIT };
   const k = scale / view.scale;
   return clamp({ scale, x: px - (px - view.x) * k, y: py - (py - view.y) * k }, box);

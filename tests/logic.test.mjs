@@ -125,3 +125,14 @@ test("1:1: one picture pixel per window pixel, centred when it is the smaller si
   assert.deepEqual(clamp(small, box), small); // a resize or redraw keeps it centred
   assert.equal(oneToOne(box, { w: 100000, h: 10 }, 1).scale, 16);
 });
+
+test("below fit (1:1 of a small picture): zooming out never enlarges it", () => {
+  const small = oneToOne(box, { w: 200, h: 150 }, 1);
+  assert.equal(zoomAt(small, 1 / 1.5, 0, 0, box).scale, 0.5 / 1.5);
+  assert.equal(zoomAt(small, 1.5, 0, 0, box).scale, 0.75);
+  assert.deepEqual(zoomAt(small, 4, 0, 0, box).scale, 2);
+});
+
+test("refresh: a copy whose size was not read does not keep the old one", () => {
+  assert.deepEqual(swap([{ src: "a", w: 1, h: 2 }], "a", { src: "b" }), [{ src: "b" }]);
+});
