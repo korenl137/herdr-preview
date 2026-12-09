@@ -35,10 +35,21 @@ export function shellPath(p, native = false) {
   return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
 }
 
-// Windows without WSL has no `sh` on PATH; Git for Windows installs one here.
-// shortcut: the default per-machine install path; a per-user Git install needs this changed.
-export const GIT_SH = "C:\\Program Files\\Git\\bin\\sh.exe";
-export const shFor = (native) => (native ? GIT_SH : "sh");
+// Windows without WSL has no `sh` on PATH; Git for Windows installs one in its bin folder.
+// shortcut: the two default install folders, then a `sh` on PATH; a per-user Git elsewhere needs its bin folder on PATH.
+export const GIT_SH = ["C:\\Program Files\\Git\\bin\\sh.exe", "C:\\Program Files (x86)\\Git\\bin\\sh.exe"];
+export const shellsFor = (native) => (native ? [...GIT_SH, "sh"] : ["sh"]);
+
+// Runs with the first shell that can start (run reports a start failure as code -1); a script that ran and
+// failed is the answer, not a reason to try the next shell.
+export async function runWith(shells, run, args, opts) {
+  let r = { code: -1, stdout: "", stderr: "no shell found" };
+  for (const s of shells) {
+    r = await run(s, args, opts);
+    if (r.code !== -1) return r;
+  }
+  return r;
+}
 
 // PowerShell single-quoted string: only the quote itself needs doubling.
 export const psq = (s) => "'" + String(s).replace(/'/g, "''") + "'";

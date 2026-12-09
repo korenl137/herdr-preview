@@ -1,5 +1,5 @@
 import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
-import { resolvePath, cacheName, fileKey, remember, shellPath, shFor, termKey } from "./logic.js";
+import { resolvePath, cacheName, fileKey, remember, shellPath, shellsFor, runWith, termKey } from "./logic.js";
 import { native } from "./env.js";
 
 // exec rejects when a program can't start or times out; report that like a failed run.
@@ -7,7 +7,7 @@ const run = (cmd, args, opts) => exec(cmd, args, opts).catch((e) => ({ code: -1,
 
 // Hidden folder: a visible file saved in the mod folder reloads the mod, and herdr-mod-manager
 // would count it as a local edit.
-// Windows without WSL runs the copy through Git for Windows' sh (see shFor).
+// Windows without WSL runs the copy through Git for Windows' sh (see shellsFor).
 const cacheDir = () => `${shellPath(appHome(), native())}/mods/image-view/.cache`;
 
 // Copies a picture into the app home (image() reads only there): { src, label, w, h }, or { src: null } after saying why.
@@ -19,7 +19,7 @@ export async function fetchPicture(machine, path) {
   if (machine) notify({ title: "image-view: copying…", body: label, timeout: 2500 });
   // Pictures are binary: hc file read refuses them (not_text), hc exec cat passes them byte for byte.
   // MSYS_NO_PATHCONV: Git's sh would otherwise rewrite the remote /path handed to hc.exe into a Windows one.
-  const r = await run(shFor(native()), ["-c",
+  const r = await runWith(shellsFor(native()), run, ["-c",
     'export MSYS_NO_PATHCONV=1; set -e; mkdir -p "$3"; t=$(mktemp); trap \'rm -f "$t"\' EXIT; if [ -n "$1" ]; then hc exec --on "$1" cat "$2" > "$t"; else cat "$2" > "$t"; fi; mv "$t" "$3/$4"; ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$3/$4" 2>/dev/null || true',
     "sh", machine, path, cacheDir(), name], { timeout: 25000 });
   if (r.code !== 0) {
@@ -54,7 +54,7 @@ export async function handleLink(click) {
   // Files no entry names are dropped or orphaned (history is saved in shared.json, the cache may outlive it).
   // A minute's grace spares a copy another click is about to record. Not awaited: the window is open, and the
   // handler has 30 s in all.
-  void run(shFor(native()), ["-c", 'd=$1; shift; for f in "$d"/*; do [ -f "$f" ] || continue; n=${f##*/}; k=0; for s; do [ "$n" = "$s" ] && k=1; done; [ $k = 1 ] || find "$f" -maxdepth 0 -type f -mmin +1 -delete; done',
+  void runWith(shellsFor(native()), run, ["-c", 'd=$1; shift; for f in "$d"/*; do [ -f "$f" ] || continue; n=${f##*/}; k=0; for s; do [ "$n" = "$s" ] && k=1; done; [ $k = 1 ] || find "$f" -maxdepth 0 -type f -mmin +1 -delete; done',
     "sh", cacheDir(), ...history.map((h) => h.src.split("/").pop())]);
   return "handled";
 }
