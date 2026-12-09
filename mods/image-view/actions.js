@@ -1,5 +1,6 @@
 import { exec, appHome, notify } from "herdr";
-import { shellPath } from "./logic.js";
+import { shellPath, psCopy, psSave } from "./logic.js";
+import { native } from "./env.js";
 
 const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", svg: "image/svg+xml" };
 const baseName = (label) => label.split("/").pop();
@@ -13,7 +14,13 @@ const PS = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe";
 
 // The app's clipboard API takes text only, so a picture goes through the desktop's clipboard tool.
 // shortcut: Linux (wl-copy, xclip) and WSL (PowerShell, which can't load svg or webp); add pbcopy for macOS.
+// Windows without WSL calls powershell directly.
 export async function copyImage(entry) {
+  if (native()) {
+    const r = await run("powershell", ["-NoProfile", "-NonInteractive", "-STA", "-Command", psCopy(`${appHome()}/${entry.src}`)]);
+    if (r.code !== 0) return fail("image-view: copy failed", r);
+    return notify({ title: "Picture copied", body: baseName(entry.label), level: "success", timeout: 2500 });
+  }
   const mime = MIME[entry.src.split(".").pop().toLowerCase()] ?? "image/png";
   const r = await run("sh", ["-c",
     'if [ -x "$3" ]; then IV_FILE="$1" WSLENV=IV_FILE/p "$3" -NoProfile -STA -Command \'Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = [System.Drawing.Image]::FromFile($env:IV_FILE); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()\'; elif command -v wl-copy >/dev/null; then wl-copy --type "$2" < "$1"; elif command -v xclip >/dev/null; then xclip -selection clipboard -t "$2" -i "$1"; else echo "no wl-copy, xclip or powershell.exe" >&2; exit 1; fi',
@@ -25,6 +32,12 @@ export async function copyImage(entry) {
 // Saves copies under their original names in the Downloads folder of the machine running the app,
 // adding -1, -2 … instead of overwriting.
 export async function save(entries) {
+  if (native()) {
+    const r = await run("powershell", ["-NoProfile", "-NonInteractive", "-Command", psSave(entries.map((e) => [`${appHome()}/${e.src}`, baseName(e.label)]))]);
+    if (r.code !== 0) return fail("image-view: save failed", r);
+    const saved = r.stdout.trim().split(/\r?\n/);
+    return notify({ title: `Saved ${saved.length} picture${saved.length > 1 ? "s" : ""}`, body: saved.join("\n").slice(0, 300), level: "success", timeout: 4000 });
+  }
   const args = entries.flatMap((e) => [`${shellPath(appHome())}/${e.src}`, baseName(e.label)]);
   const r = await run("sh", ["-c",
     'p=$1; shift; if [ -x "$p" ]; then d=$(wslpath -u "$("$p" -NoProfile -Command "(New-Object -ComObject Shell.Application).NameSpace(\\"shell:Downloads\\").Self.Path" | tr -d "\\r")"); else d=$(xdg-user-dir DOWNLOAD 2>/dev/null); { [ -n "$d" ] && [ "$d" != "$HOME" ]; } || d="$HOME/Downloads"; fi; mkdir -p "$d" || exit 1; while [ $# -gt 1 ]; do s=$1; n=$2; shift 2; b=${n%.*}; e=${n##*.}; t="$d/$n"; i=1; while [ -e "$t" ]; do t="$d/$b-$i.$e"; i=$((i+1)); done; cp "$s" "$t" || exit 1; echo "$t"; done',
