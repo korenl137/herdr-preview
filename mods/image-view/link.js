@@ -1,5 +1,6 @@
-import { exec, appHome, setShared, shared, openOverlay, notify, checking, window, settings } from "herdr";
+import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
 import { resolvePath, cacheName, fileKey, remember, shellPath, shFor, termKey } from "./logic.js";
+import { native } from "./env.js";
 
 // exec rejects when a program can't start or times out; report that like a failed run.
 const run = (cmd, args, opts) => exec(cmd, args, opts).catch((e) => ({ code: -1, stdout: "", stderr: String(e?.message ?? e) }));
@@ -7,7 +8,6 @@ const run = (cmd, args, opts) => exec(cmd, args, opts).catch((e) => ({ code: -1,
 // Hidden folder: a visible file saved in the mod folder reloads the mod, and herdr-mod-manager
 // would count it as a local edit.
 // Windows without WSL runs the copy through Git for Windows' sh (see shFor).
-const native = () => window()?.platform === "windows" && !settings().wsl;
 const cacheDir = () => `${shellPath(appHome(), native())}/mods/image-view/.cache`;
 
 // Copies a picture into the app home (image() reads only there): { src, label, w, h }, or { src: null } after saying why.
@@ -54,7 +54,7 @@ export async function handleLink(click) {
   // Files no entry names are dropped or orphaned (history is saved in shared.json, the cache may outlive it).
   // A minute's grace spares a copy another click is about to record. Not awaited: the window is open, and the
   // handler has 30 s in all.
-  void run("sh", ["-c", 'd=$1; shift; for f in "$d"/*; do [ -f "$f" ] || continue; n=${f##*/}; k=0; for s; do [ "$n" = "$s" ] && k=1; done; [ $k = 1 ] || find "$f" -maxdepth 0 -type f -mmin +1 -delete; done',
+  void run(shFor(native()), ["-c", 'd=$1; shift; for f in "$d"/*; do [ -f "$f" ] || continue; n=${f##*/}; k=0; for s; do [ "$n" = "$s" ] && k=1; done; [ $k = 1 ] || find "$f" -maxdepth 0 -type f -mmin +1 -delete; done',
     "sh", cacheDir(), ...history.map((h) => h.src.split("/").pop())]);
   return "handled";
 }

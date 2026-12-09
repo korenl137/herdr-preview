@@ -40,6 +40,14 @@ export function shellPath(p, native = false) {
 export const GIT_SH = "C:\\Program Files\\Git\\bin\\sh.exe";
 export const shFor = (native) => (native ? GIT_SH : "sh");
 
+// PowerShell single-quoted string: only the quote itself needs doubling.
+export const psq = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+
+// Windows without WSL: copy a picture to the clipboard, and save pictures under their names in Downloads (-1, -2 ...
+// instead of overwriting; the saved paths are printed one per line). Both run in a Windows PowerShell.
+export const psCopy = (file) => `Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = [System.Drawing.Image]::FromFile(${psq(file)}); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()`;
+export const psSave = (pairs) => `$ErrorActionPreference = 'Stop'; $d = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; New-Item -ItemType Directory -Force $d | Out-Null; $src = @(${pairs.map(([s]) => psq(s)).join(", ")}); $names = @(${pairs.map(([, n]) => psq(n)).join(", ")}); for ($k = 0; $k -lt $src.Count; $k++) { $n = $names[$k]; $b = [IO.Path]::GetFileNameWithoutExtension($n); $e = [IO.Path]::GetExtension($n); $t = Join-Path $d $n; $i = 1; while (Test-Path -LiteralPath $t) { $t = Join-Path $d ($b + '-' + $i + $e); $i++ }; Copy-Item -LiteralPath $src[$k] -Destination $t; $t }`;
+
 // Every copy gets a fresh name (the stamp): the app caches a picture by path, so an overwrite in place
 // would keep showing the old one. The extension stays so the image loader knows the format.
 export function cacheName(machine, path, stamp) {

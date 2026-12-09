@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, shFor, GIT_SH, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, shFor, GIT_SH, psq, psCopy, psSave, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -140,4 +140,12 @@ test("below fit (1:1 of a small picture): zooming out never enlarges it", () => 
 
 test("refresh: a copy whose size was not read does not keep the old one", () => {
   assert.deepEqual(swap([{ src: "a", w: 1, h: 2 }], "a", { src: "b" }), [{ src: "b" }]);
+});
+
+test("windows without WSL: PowerShell strings double their quotes, so an odd file name stays one argument", () => {
+  assert.equal(psq("a'b"), "'a''b'");
+  assert.ok(psCopy("C:/Users/o'brien/x.png").includes("FromFile('C:/Users/o''brien/x.png')"));
+  const s = psSave([["C:/a/1.png", "it's.png"], ["C:/a/2.png", "b.png"]]);
+  assert.ok(s.includes("$src = @('C:/a/1.png', 'C:/a/2.png'); $names = @('it''s.png', 'b.png')"));
+  assert.ok(s.includes("-1") === false && s.includes("'-' + $i"));
 });
