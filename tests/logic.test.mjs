@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, shFor, GIT_SH, psq, psCopy, psSave, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -20,8 +20,8 @@ test("shell paths: a Windows app home maps to the WSL mount, other paths stay", 
   // Windows without WSL: drive paths stay, with forward slashes, for Git for Windows' sh.
   assert.equal(shellPath("C:\\Users\\a b\\.config\\herdr-app", true), "C:/Users/a b/.config/herdr-app");
   assert.equal(shellPath("/home/yun/x", true), "/home/yun/x");
-  assert.equal(shFor(true), GIT_SH);
-  assert.equal(shFor(false), "sh");
+  assert.deepEqual(shellsFor(true), [...GIT_SH, "sh"]);
+  assert.deepEqual(shellsFor(false), ["sh"]);
 });
 
 test("cache names: one prefix per machine and path, a fresh stamp per copy, the extension kept", () => {
@@ -148,4 +148,14 @@ test("windows without WSL: PowerShell strings double their quotes, so an odd fil
   const s = psSave([["C:/a/1.png", "it's.png"], ["C:/a/2.png", "b.png"]]);
   assert.ok(s.includes("$src = @('C:/a/1.png', 'C:/a/2.png'); $names = @('it''s.png', 'b.png')"));
   assert.ok(s.includes("-1") === false && s.includes("'-' + $i"));
+});
+
+test("runWith skips shells that cannot start, and keeps a script failure as the answer", async () => {
+  const seen = [];
+  const started = async (s) => { seen.push(s); return s === "b" ? { code: 0, stdout: "ok", stderr: "" } : { code: -1, stdout: "", stderr: "no" }; };
+  assert.equal((await runWith(["a", "b", "c"], started, [], {})).stdout, "ok");
+  assert.deepEqual(seen, ["a", "b"]);
+  const failed = async () => ({ code: 3, stdout: "", stderr: "boom" });
+  assert.equal((await runWith(["a", "b"], failed, [], {})).code, 3);
+  assert.equal((await runWith([], failed, [], {})).stderr, "no shell found");
 });
