@@ -120,3 +120,21 @@ export function zoomAt(view, factor, px, py, box) {
 export function pan(view, dx, dy, box) {
   return clamp({ scale: view.scale, x: view.x + dx, y: view.y + dy }, box);
 }
+
+// Windows without WSL has no sh on PATH; Git for Windows ships one in its bin folder, and its tools take
+// drive paths with forward slashes (C:/x/y) instead of WSL's /mnt/c/x/y.
+// shortcut: two default install folders; a Git installed elsewhere needs its bin folder on PATH (the plain "sh" fallback).
+export const GIT_SH = ["C:\\Program Files\\Git\\bin\\sh.exe", "C:\\Program Files (x86)\\Git\\bin\\sh.exe"];
+export const nativePath = (p) => p.replace(/\\/g, "/");
+export const shellsFor = (native) => (native ? [...GIT_SH, "sh"] : ["sh"]);
+
+// Runs with the first shell that can start (run reports a start failure as code -1); a script that ran and
+// failed is the answer, not a reason to try the next shell.
+export async function runWith(shells, run, args, opts) {
+  let r = { code: -1, stdout: "", stderr: "no shell found" };
+  for (const s of shells) {
+    r = await run(s, args, opts);
+    if (r.code !== -1) return r;
+  }
+  return r;
+}

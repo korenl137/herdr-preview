@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, nativePath, shellsFor, runWith, GIT_SH, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -135,4 +135,22 @@ test("below fit (1:1 of a small picture): zooming out never enlarges it", () => 
 
 test("refresh: a copy whose size was not read does not keep the old one", () => {
   assert.deepEqual(swap([{ src: "a", w: 1, h: 2 }], "a", { src: "b" }), [{ src: "b" }]);
+});
+
+test("native Windows: drive paths keep the letter with forward slashes, and Git's sh comes first", () => {
+  assert.equal(nativePath("C:\\Users\\tpwhd\\.config\\herdr-app"), "C:/Users/tpwhd/.config/herdr-app");
+  assert.equal(nativePath("/home/yun/x"), "/home/yun/x");
+  assert.deepEqual(shellsFor(false), ["sh"]);
+  assert.deepEqual(shellsFor(true), [...GIT_SH, "sh"]);
+});
+
+test("runWith skips shells that cannot start, and keeps a script failure as the answer", async () => {
+  const seen = [];
+  const started = async (s) => { seen.push(s); return s === "b" ? { code: 0, stdout: "ok", stderr: "" } : { code: -1, stdout: "", stderr: "no" }; };
+  assert.equal((await runWith(["a", "b", "c"], started, [], {})).stdout, "ok");
+  assert.deepEqual(seen, ["a", "b"]);
+  const failed = async () => ({ code: 3, stdout: "", stderr: "boom" });
+  assert.equal((await runWith(["a", "b"], failed, [], {})).code, 3);
+  assert.equal((await runWith(["a"], async () => ({ code: -1, stdout: "", stderr: "x" }), [], {})).code, -1);
+  assert.equal((await runWith([], failed, [], {})).stderr, "no shell found");
 });

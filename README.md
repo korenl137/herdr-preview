@@ -69,6 +69,8 @@ To install from a checkout inside WSL, run the Windows `herdr-mod-manager` with 
 herdr-mod-manager install file:////wsl.localhost/<distro>/<path-to-this-checkout> --accept
 ```
 
+On Windows without WSL, `image-view` copies a picture from another machine through the `sh` that Git for Windows ships (`C:\Program Files\Git\bin\sh.exe`, or a `sh` on PATH), with `hc` on PATH. Only that copy is supported there: the clipboard and save-to-Downloads actions of `image-view` still need WSL, and 1:1 needs `ffprobe` on PATH. `file-link` opens remote files without any of this.
+
 An older manager started from WSL gets no HOME and installs under the current folder; there, add `--app-home "$env:USERPROFILE\.config\herdr-app" --state "$env:USERPROFILE\.config\herdr-mod-manager"`.
 
 ## Check
