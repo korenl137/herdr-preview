@@ -1,12 +1,14 @@
-import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
-import { resolvePath, cacheName, fileKey, remember, shellPath, termKey } from "./logic.js";
+import { exec, appHome, setShared, shared, openOverlay, notify, checking, window, settings } from "herdr";
+import { resolvePath, cacheName, fileKey, remember, shellPath, shFor, termKey } from "./logic.js";
 
 // exec rejects when a program can't start or times out; report that like a failed run.
 const run = (cmd, args, opts) => exec(cmd, args, opts).catch((e) => ({ code: -1, stdout: "", stderr: String(e?.message ?? e) }));
 
 // Hidden folder: a visible file saved in the mod folder reloads the mod, and herdr-mod-manager
 // would count it as a local edit.
-const cacheDir = () => `${shellPath(appHome())}/mods/image-view/.cache`;
+// Windows without WSL runs the copy through Git for Windows' sh (see shFor).
+const native = () => window()?.platform === "windows" && !settings().wsl;
+const cacheDir = () => `${shellPath(appHome(), native())}/mods/image-view/.cache`;
 
 // Copies a picture into the app home (image() reads only there): { src, label, w, h }, or { src: null } after saying why.
 // w and h are for 1:1 and are left out without ffprobe.
@@ -16,8 +18,9 @@ export async function fetchPicture(machine, path) {
   const label = machine ? `${machine}:${path}` : path;
   if (machine) notify({ title: "image-view: copying…", body: label, timeout: 2500 });
   // Pictures are binary: hc file read refuses them (not_text), hc exec cat passes them byte for byte.
-  const r = await run("sh", ["-c",
-    'set -e; mkdir -p "$3"; t=$(mktemp); trap \'rm -f "$t"\' EXIT; if [ -n "$1" ]; then hc exec --on "$1" cat "$2" > "$t"; else cat "$2" > "$t"; fi; mv "$t" "$3/$4"; ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$3/$4" 2>/dev/null || true',
+  // MSYS_NO_PATHCONV: Git's sh would otherwise rewrite the remote /path handed to hc.exe into a Windows one.
+  const r = await run(shFor(native()), ["-c",
+    'export MSYS_NO_PATHCONV=1; set -e; mkdir -p "$3"; t=$(mktemp); trap \'rm -f "$t"\' EXIT; if [ -n "$1" ]; then hc exec --on "$1" cat "$2" > "$t"; else cat "$2" > "$t"; fi; mv "$t" "$3/$4"; ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$3/$4" 2>/dev/null || true',
     "sh", machine, path, cacheDir(), name], { timeout: 25000 });
   if (r.code !== 0) {
     notify({ title: "image-view: can't copy the picture", body: `${label}\n${r.stderr.trim() || r.stdout.trim()}`.slice(0, 400), level: "error" });
