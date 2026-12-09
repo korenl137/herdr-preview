@@ -28,7 +28,7 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | strip click / shift+click | show that picture / pick it as compare's left one (A); the shown one is B |
 | `t` | hide or show the thumbnail strip |
 | strip ctrl+click, `x` | select a thumbnail / the shown picture (Esc clears) |
-| `y`, Copy | copy the shown picture to the clipboard (Linux: wl-copy or xclip; Windows with WSL: PowerShell, which can't copy svg or webp) |
+| `y`, Copy | copy the shown picture to the clipboard (Linux: wl-copy or xclip, svg and webp with their MIME type; Windows, with or without WSL: PowerShell, where svg and webp show the warning "svg and webp can't be copied; use Save" and Save works) |
 | `Y` | copy the original paths of the selected (or shown) pictures as text |
 | `s`, Save | save the selected (or shown) pictures to Downloads on the app's machine, under their names |
 | `d`, Delete | drop the selected (or shown) pictures from the history |
@@ -65,7 +65,7 @@ Install it on the machine that runs the app window, not the one that runs the co
 On Windows with WSL, mods run their programs inside the distro while the app home stays on Windows, so `image-view` maps `C:\...` to `/mnt/c/...` and copies and saves through Windows PowerShell.
 To install from a checkout inside WSL, run the Windows `herdr-mod-manager` with a `file://` source; it clones with git, so a `\\wsl.localhost\...` path fails:
 
-On Windows without WSL, `image-view` copies a picture through the `sh` that Git for Windows installs (tried in `C:\Program Files\Git\bin`, then `C:\Program Files (x86)\Git\bin`, then PATH; a per-user Git elsewhere needs its `bin` folder on PATH) and `hc.exe` must be on the PATH. Viewing a picture from another machine, Copy and Save work there too (Copy and Save call Windows PowerShell directly; Copy cannot load svg or webp, as under WSL). `ffprobe` is optional: without it the 1:1 button is unavailable.
+On Windows without WSL, `image-view` copies a picture through the `sh` that Git for Windows installs (tried in `C:\Program Files\Git\bin`, then `C:\Program Files (x86)\Git\bin`, then PATH; a per-user Git elsewhere needs its `bin` folder on PATH) and `hc.exe` must be on the PATH. Viewing a picture from another machine, Copy and Save work there too (Copy and Save call Windows PowerShell directly; Copy of svg or webp shows the warning "svg and webp can't be copied; use Save", and Save works, as under WSL). `ffprobe` is optional: without it the 1:1 button is unavailable.
 
 ```powershell
 herdr-mod-manager install file:////wsl.localhost/<distro>/<path-to-this-checkout> --accept
