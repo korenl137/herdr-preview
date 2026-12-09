@@ -1,8 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
+
+test("Windows copy: svg and webp are refused up front, other formats and look-alike names are not", () => {
+  for (const f of ["a.svg", "/x/B.WEBP", "C:/p q/c.Svg"]) assert.equal(winCantCopy(f), true, f);
+  for (const f of ["a.png", "a.svg.png", "webp", "a.webp2", "a.jpeg"]) assert.equal(winCantCopy(f), false, f);
+  assert.match(CANT_COPY, /use Save/);
+});
 
 test("paths: a remote :line or #L suffix is dropped, a malformed file URI gives null", () => {
   assert.equal(resolvePath({ path: null, raw: "src/a.md:42", line: 42 }, "/w"), "/w/src/a.md");
