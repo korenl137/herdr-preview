@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, shFor, GIT_SH, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -17,6 +17,11 @@ test("shell paths: a Windows app home maps to the WSL mount, other paths stay", 
   assert.equal(shellPath("C:\\Users\\Yun\\.config\\herdr-app"), "/mnt/c/Users/Yun/.config/herdr-app");
   assert.equal(shellPath("D:/x y/z"), "/mnt/d/x y/z");
   assert.equal(shellPath("/home/yun/.config/herdr-app"), "/home/yun/.config/herdr-app");
+  // Windows without WSL: drive paths stay, with forward slashes, for Git for Windows' sh.
+  assert.equal(shellPath("C:\\Users\\a b\\.config\\herdr-app", true), "C:/Users/a b/.config/herdr-app");
+  assert.equal(shellPath("/home/yun/x", true), "/home/yun/x");
+  assert.equal(shFor(true), GIT_SH);
+  assert.equal(shFor(false), "sh");
 });
 
 test("cache names: one prefix per machine and path, a fresh stamp per copy, the extension kept", () => {

@@ -65,6 +65,8 @@ Install it on the machine that runs the app window, not the one that runs the co
 On Windows with WSL, mods run their programs inside the distro while the app home stays on Windows, so `image-view` maps `C:\...` to `/mnt/c/...` and copies and saves through Windows PowerShell.
 To install from a checkout inside WSL, run the Windows `herdr-mod-manager` with a `file://` source; it clones with git, so a `\\wsl.localhost\...` path fails:
 
+On Windows without WSL, `image-view` copies a picture through the `sh` that Git for Windows installs (`C:\Program Files\Git\bin\sh.exe`; a per-user Git install needs `GIT_SH` in `logic.js` changed) and `hc.exe` must be on the PATH. Viewing a picture from another machine works; `ffprobe` is optional (without it the 1:1 button is unavailable), and copy-to-clipboard and Save as still need WSL or Linux.
+
 ```powershell
 herdr-mod-manager install file:////wsl.localhost/<distro>/<path-to-this-checkout> --accept
 ```

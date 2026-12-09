@@ -27,11 +27,18 @@ export function resolvePath(link, cwd) {
 export const fileKey = (machine, path) => `${machine ?? ""}:${path}`;
 
 // With WSL, appHome() is a Windows path while exec runs in the distro: C:\x becomes /mnt/c/x.
+// Windows without WSL (`native`) has no distro: its sh is Git for Windows', which takes C:/x.
 // shortcut: assumes WSL's default /mnt automount root; ask `wslpath -u` if that ever changes.
-export function shellPath(p) {
+export function shellPath(p, native = false) {
   const m = /^([A-Za-z]):[\\/](.*)$/.exec(p);
+  if (native) return p.replace(/\\/g, "/");
   return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
 }
+
+// Windows without WSL has no `sh` on PATH; Git for Windows installs one here.
+// shortcut: the default per-machine install path; a per-user Git install needs this changed.
+export const GIT_SH = "C:\\Program Files\\Git\\bin\\sh.exe";
+export const shFor = (native) => (native ? GIT_SH : "sh");
 
 // Every copy gets a fresh name (the stamp): the app caches a picture by path, so an overwrite in place
 // would keep showing the old one. The extension stays so the image loader knows the format.
