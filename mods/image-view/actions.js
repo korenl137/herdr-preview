@@ -1,5 +1,5 @@
 import { exec, appHome, notify } from "herdr";
-import { shellPath, psCopy, psSave } from "./logic.js";
+import { shellPath, psCopy, psSave, winCantCopy, CANT_COPY } from "./logic.js";
 import { native } from "./env.js";
 
 const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp", svg: "image/svg+xml" };
@@ -13,18 +13,20 @@ const fail = (title, r) => notify({ title, body: (r.stderr || r.stdout).trim().s
 const PS = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe";
 
 // The app's clipboard API takes text only, so a picture goes through the desktop's clipboard tool.
-// shortcut: Linux (wl-copy, xclip) and WSL (PowerShell, which can't load svg or webp); add pbcopy for macOS.
+// shortcut: Linux (wl-copy, xclip) and WSL (PowerShell, which can't load svg or webp: Copy says so, Save works); add pbcopy for macOS.
 // Windows without WSL calls powershell directly.
 export async function copyImage(entry) {
   if (native()) {
+    if (winCantCopy(entry.src)) return notify({ title: "image-view: " + CANT_COPY, body: baseName(entry.label), level: "warning" });
     const r = await run("powershell", ["-NoProfile", "-NonInteractive", "-STA", "-Command", psCopy(`${appHome()}/${entry.src}`)]);
     if (r.code !== 0) return fail("image-view: copy failed", r);
     return notify({ title: "Picture copied", body: baseName(entry.label), level: "success", timeout: 2500 });
   }
   const mime = MIME[entry.src.split(".").pop().toLowerCase()] ?? "image/png";
   const r = await run("sh", ["-c",
-    'if [ -x "$3" ]; then IV_FILE="$1" WSLENV=IV_FILE/p "$3" -NoProfile -STA -Command \'Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = [System.Drawing.Image]::FromFile($env:IV_FILE); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()\'; elif command -v wl-copy >/dev/null; then wl-copy --type "$2" < "$1"; elif command -v xclip >/dev/null; then xclip -selection clipboard -t "$2" -i "$1"; else echo "no wl-copy, xclip or powershell.exe" >&2; exit 1; fi',
+    'if [ -x "$3" ]; then case "$1" in *.[sS][vV][gG]|*.[wW][eE][bB][pP]) exit 3;; esac; IV_FILE="$1" WSLENV=IV_FILE/p "$3" -NoProfile -STA -Command \'Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $i = [System.Drawing.Image]::FromFile($env:IV_FILE); [System.Windows.Forms.Clipboard]::SetImage($i); $i.Dispose()\'; elif command -v wl-copy >/dev/null; then wl-copy --type "$2" < "$1"; elif command -v xclip >/dev/null; then xclip -selection clipboard -t "$2" -i "$1"; else echo "no wl-copy, xclip or powershell.exe" >&2; exit 1; fi',
     "sh", `${shellPath(appHome())}/${entry.src}`, mime, PS]);
+  if (r.code === 3) return notify({ title: "image-view: " + CANT_COPY, body: baseName(entry.label), level: "warning" });
   if (r.code !== 0) return fail("image-view: copy failed", r);
   notify({ title: "Picture copied", body: baseName(entry.label), level: "success", timeout: 2500 });
 }
