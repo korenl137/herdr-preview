@@ -1,6 +1,6 @@
 // Pure helpers for the view and the link handler; tests/logic.test.mjs covers them.
 
-export const MIN_SCALE = 1, MAX_SCALE = 16, KEEP = 20, KEEP_ALL = 200;
+export const MIN_SCALE = 1, MAX_SCALE = 16, KEEP = 30, KEEP_ALL = 200;
 
 // FNV-1a, so the same file always gets the same cache name.
 export function hash(s) {
@@ -89,6 +89,20 @@ export function remember(history, entry, keep = KEEP) {
   for (let i = 0; over > 0; i++) if (same(next[i])) { dropped.push(...next.splice(i--, 1)); over--; }
   dropped.push(...next.splice(0, Math.max(0, next.length - KEEP_ALL)));
   return { history: next, dropped };
+}
+
+// The panel's list file (claude-mods image-view writes ~/.cache/claude-image-view/<session>.list, one path a line, oldest
+// first): its pictures, or none unless it names the clicked one.
+export function parseList(text, clicked) {
+  const paths = String(text).split("\n").filter((p) => p.startsWith("/") && /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(p));
+  return paths.includes(clicked) ? paths.slice(-KEEP) : [];
+}
+
+// remember, then the terminal's pictures in the list's order; ones the list doesn't name go first, so they drop first.
+export function arrange(history, entry, keys) {
+  const next = remember(history, entry).history;
+  const mine = next.filter((h) => h.term === entry.term).sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
+  return [...next.filter((h) => h.term !== entry.term), ...mine];
 }
 
 // Drops the pictures in srcs. When the shown one goes, the one before it in its terminal shows, else the next.

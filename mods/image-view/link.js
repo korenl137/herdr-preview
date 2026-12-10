@@ -1,5 +1,5 @@
 import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
-import { resolvePath, cacheName, fileKey, remember, shellPath, shellsFor, runWith, termKey } from "./logic.js";
+import { resolvePath, cacheName, fileKey, remember, shellPath, shellsFor, runWith, termKey, parseList, arrange } from "./logic.js";
 import { native } from "./env.js";
 
 // exec rejects when a program can't start or times out; report that like a failed run.
@@ -10,20 +10,30 @@ const run = (cmd, args, opts) => exec(cmd, args, opts).catch((e) => ({ code: -1,
 // Windows without WSL runs the copy through Git for Windows' sh (see shellsFor).
 const cacheDir = () => `${shellPath(appHome(), native())}/mods/image-view/.cache`;
 
+// Prints the newest panel list on that machine that names the clicked picture.
+const FIND_LIST = 'd="$HOME/.cache/claude-image-view"; ls -t "$d" 2>/dev/null | while IFS= read -r f; do if grep -qxF -- "$1" "$d/$f"; then cat "$d/$f"; break; fi; done';
+
+async function panelList(machine, path) {
+  const r = await runWith(shellsFor(native()), run, ["-c",
+    'export MSYS_NO_PATHCONV=1; if [ -n "$1" ]; then hc exec --on "$1" sh -c "$3" sh "$2"; else sh -c "$3" sh "$2"; fi',
+    "sh", machine, path, FIND_LIST], { timeout: 8000 });
+  return r.code === 0 ? parseList(r.stdout, path) : [];
+}
+
 // Copies a picture into the app home (image() reads only there): { src, label, w, h }, or { src: null } after saying why.
 // w and h are for 1:1 and are left out without ffprobe.
 // shortcut: a JPEG rotated by EXIF reports its stored sides; read the orientation if that matters.
-export async function fetchPicture(machine, path) {
+export async function fetchPicture(machine, path, quiet = false) {
   const name = cacheName(machine, path, Date.now().toString(36));
   const label = machine ? `${machine}:${path}` : path;
-  if (machine) notify({ title: "image-view: copying…", body: label, timeout: 2500 });
+  if (machine && !quiet) notify({ title: "image-view: copying…", body: label, timeout: 2500 });
   // Pictures are binary: hc file read refuses them (not_text), hc exec cat passes them byte for byte.
   // MSYS_NO_PATHCONV: Git's sh would otherwise rewrite the remote /path handed to hc.exe into a Windows one.
   const r = await runWith(shellsFor(native()), run, ["-c",
     'export MSYS_NO_PATHCONV=1; set -e; mkdir -p "$3"; t=$(mktemp); trap \'rm -f "$t"\' EXIT; if [ -n "$1" ]; then hc exec --on "$1" cat "$2" > "$t"; else cat "$2" > "$t"; fi; mv "$t" "$3/$4"; ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$3/$4" 2>/dev/null || true',
     "sh", machine, path, cacheDir(), name], { timeout: 25000 });
   if (r.code !== 0) {
-    notify({ title: "image-view: can't copy the picture", body: `${label}\n${r.stderr.trim() || r.stdout.trim()}`.slice(0, 400), level: "error" });
+    if (!quiet) notify({ title: "image-view: can't copy the picture", body: `${label}\n${r.stderr.trim() || r.stdout.trim()}`.slice(0, 400), level: "error" });
     return { src: null };
   }
   const [w, h] = r.stdout.trim().split(",").map(Number);
@@ -44,7 +54,8 @@ export async function handleLink(click) {
   // Read after the copy, so a click that finished meanwhile keeps its entry. Entries without a term come
   // from an older version, which mixed all terminals; they are dropped.
   const before = shared("image-view.history")?.filter((h) => h.term) ?? [];
-  const { history } = remember(before, { key: fileKey(machine, path), term: termKey(source), ...got });
+  const term = termKey(source);
+  const { history } = remember(before, { key: fileKey(machine, path), term, ...got });
   setShared("image-view.history", history);
   setShared("image-view.src", src);
   // Same sizes as openWindow in main.js; kept here so the handler doesn't load the view module.
@@ -56,5 +67,13 @@ export async function handleLink(click) {
   // handler has 30 s in all.
   void runWith(shellsFor(native()), run, ["-c", 'd=$1; shift; for f in "$d"/*; do [ -f "$f" ] || continue; n=${f##*/}; k=0; for s; do [ "$n" = "$s" ] && k=1; done; [ $k = 1 ] || find "$f" -maxdepth 0 -type f -mmin +1 -delete; done',
     "sh", cacheDir(), ...history.map((h) => h.src.split("/").pop())]);
+  // The rest of the panel's list: the window copies what the terminal's history lacks, one at a time.
+  const paths = await panelList(machine, path);
+  const keys = paths.map((p) => fileKey(machine, p));
+  const now = shared("image-view.history") ?? [];
+  const have = new Set(now.filter((h) => h.term === term).map((h) => h.key));
+  const clicked = now.find((h) => h.term === term && h.key === fileKey(machine, path)); // gone if deleted meanwhile
+  if (paths.length && clicked) setShared("image-view.history", arrange(now, clicked, keys));
+  setShared("image-view.queue", { term, machine, keys, todo: paths.filter((p) => !have.has(fileKey(machine, p))) });
   return "handled";
 }
