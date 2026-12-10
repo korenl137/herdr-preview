@@ -3,7 +3,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { props, theme, shared, setShared, settings, openOverlay, closeOverlay, checking } from "herdr";
 import { fetchPicture } from "./link.js";
 
-import { FIT, clamp, zoomAt, pan, comparePair, title, remove, swap, fromKey, oneToOne, drain } from "./logic.js";
+import { windowSpec, sizeIndex, SIZES, FIT, clamp, zoomAt, pan, comparePair, title, remove, swap, fromKey, oneToOne, drain } from "./logic.js";
 import { copyImage, save } from "./actions.js";
 
 const HELP = [
@@ -13,6 +13,7 @@ const HELP = [
   ["← → [ ] PgUp PgDn", "previous / next (← → pan when zoomed)"],
   ["↑ ↓", "pan when zoomed"],
   ["c / f / t", "compare / full window / thumbnails"],
+  ["w", "window size: small, medium, large"],
   ["click, shift+click, ctrl+click", "thumbnail: show, compare as A, select"],
   ["x / Esc", "select shown / clear selection, leave full, close"],
   ["y / Y", "copy picture / copy original paths"],
@@ -24,17 +25,22 @@ const HELP = [
 
 // link.js keeps these: SRC is the shown picture's app-home path, HISTORY the clicked ones of every terminal,
 // oldest first. The window shows those of the shown picture's terminal.
-const SRC = "image-view.src", HISTORY = "image-view.history", FULL = "image-view.full";
+const SRC = "image-view.src", HISTORY = "image-view.history", FULL = "image-view.full", SIZE = "image-view.size";
 // The panel pictures not copied yet: { term, machine, keys (the list's order), todo (paths) }.
 const QUEUE = "image-view.queue";
 
-// Full and windowed use separate keys: one key would remember the full window's top-left spot.
 function openWindow(full, current) {
   setShared(FULL, full);
-  openOverlay(full
-    ? { mod: "image-view", kind: "window", key: "image-view-full", width: 1, height: 1, at: { x: 0, y: 0 } }
-    : { mod: "image-view", kind: "window", key: "image-view", width: 820, height: 620 });
+  openOverlay(windowSpec(full, shared(SIZE)));
   if (current) closeOverlay(current);
+}
+
+// The next size step, remembered for later windows. Windowed, the same key reopens it in place at that size,
+// replacing this one, so nothing is closed here; in full window it applies when leaving it.
+function stepSize(full) {
+  const next = (sizeIndex(shared(SIZE)) + 1) % SIZES.length;
+  setShared(SIZE, next);
+  if (!full) openOverlay(windowSpec(false, next));
 }
 
 export default class ImageView extends View {
@@ -182,6 +188,7 @@ export default class ImageView extends View {
       r: () => { refresh(); },
       "?": () => { this.help = !this.help; },
       f: () => p.overlay && openWindow(!full, p.overlay),
+      w: () => p.overlay && stepSize(full),
       escape: () => this.help ? (this.help = false) : this.selected.size ? this.selected.clear() : p.overlay && (full ? openWindow(false, p.overlay) : (setShared(FULL, false), closeOverlay(p.overlay))),
     };
 
@@ -211,6 +218,7 @@ export default class ImageView extends View {
         .child(button("save", "Save", () => { const ts = targets(); if (ts.length) save(ts); }, Boolean(cur.src)))
         .child(button("help", "?", () => { this.help = !this.help; }))
         .when(Boolean(p.overlay), (el) => el
+          .child(button("size", ["S", "M", "L"][sizeIndex(shared(SIZE))], () => stepSize(full)))
           .child(button("full", full ? "Window" : "Full", () => openWindow(!full, p.overlay)))
           .child(button("close", "×", () => { setShared(FULL, false); closeOverlay(p.overlay); }))))
       // h_flex centres its children vertically; stretch them or the panes get no height.

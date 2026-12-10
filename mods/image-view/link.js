@@ -1,5 +1,5 @@
 import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
-import { resolvePath, cacheName, fileKey, remember, shellPath, shellsFor, runWith, termKey, parseList, arrange } from "./logic.js";
+import { windowSpec, resolvePath, cacheName, fileKey, remember, shellPath, shellsFor, runWith, termKey, parseList, arrange } from "./logic.js";
 import { native } from "./env.js";
 
 // exec rejects when a program can't start or times out; report that like a failed run.
@@ -60,10 +60,7 @@ export async function handleLink(click) {
   const { history } = remember(before, { key: fileKey(machine, path), term, ...got });
   setShared("image-view.history", history);
   setShared("image-view.src", src);
-  // Same sizes as openWindow in main.js; kept here so the handler doesn't load the view module.
-  openOverlay(shared("image-view.full")
-    ? { mod: "image-view", kind: "window", key: "image-view-full", width: 1, height: 1, at: { x: 0, y: 0 } }
-    : { mod: "image-view", kind: "window", key: "image-view", width: 820, height: 620 });
+  openOverlay(windowSpec(shared("image-view.full"), shared("image-view.size")));
   // Files no entry names are dropped or orphaned (history is saved in shared.json, the cache may outlive it).
   // A minute's grace spares a copy another click is about to record. Not awaited: the window is open, and the
   // handler has 30 s in all.
