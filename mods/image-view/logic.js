@@ -2,6 +2,19 @@
 
 export const MIN_SCALE = 1, MAX_SCALE = 16, KEEP = 30, KEEP_ALL = 200;
 
+// The window's sizes, small to large; w steps through them. The middle one is mod.json's overlay size.
+export const SIZES = Object.freeze([[640, 480], [820, 620], [1120, 840]]);
+export const DEFAULT_SIZE = 1;
+export const sizeIndex = (s) => (Number.isInteger(s) && s >= 0 && s < SIZES.length ? s : DEFAULT_SIZE);
+
+// The overlay spec for full or windowed at size step s. Full and windowed use separate keys: one key
+// would remember the full window's top-left spot.
+export function windowSpec(full, s) {
+  if (full) return { mod: "image-view", kind: "window", key: "image-view-full", width: 1, height: 1, at: { x: 0, y: 0 } };
+  const [width, height] = SIZES[sizeIndex(s)];
+  return { mod: "image-view", kind: "window", key: "image-view", width, height };
+}
+
 // FNV-1a, so the same file always gets the same cache name.
 export function hash(s) {
   let h = 0x811c9dc5;

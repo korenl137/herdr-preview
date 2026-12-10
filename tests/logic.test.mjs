@@ -1,6 +1,7 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne, parseList, arrange, drain } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne, parseList, arrange, drain, SIZES, sizeIndex, windowSpec } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -196,4 +197,16 @@ test("queue: newest first, a failed copy is skipped, a newer click's queue takes
   });
   assert.deepEqual(asked, ["m/c", "m/b", "n/d"]);
   assert.deepEqual(history.map((h) => [h.src, h.term]), [["src/c", "t"], ["src/d", "u"]]);
+});
+
+test("window size: w steps small to large, an unknown stored value falls back to mod.json's size", () => {
+  const overlay = JSON.parse(readFileSync(new URL("../mods/image-view/mod.json", import.meta.url))).overlay;
+  const def = windowSpec(false, undefined);
+  assert.deepEqual([def.width, def.height], [overlay.width, overlay.height]);
+  for (const bad of [null, -1, SIZES.length, 1.5, "2"]) assert.deepEqual(windowSpec(false, bad), def);
+  const widths = SIZES.map((_, s) => windowSpec(false, s).width);
+  assert.deepEqual(widths, [...widths].sort((a, b) => a - b));
+  assert.equal(new Set(SIZES.map((_, s) => windowSpec(false, s).key)).size, 1); // one key: a step replaces the window in place
+  assert.deepEqual(windowSpec(true, 0), { mod: "image-view", kind: "window", key: "image-view-full", width: 1, height: 1, at: { x: 0, y: 0 } });
+  assert.equal(sizeIndex(0), 0);
 });
