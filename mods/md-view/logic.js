@@ -1,5 +1,17 @@
 // Pure helpers for md-view; tests/md-view.test.mjs covers them. No imports, so the mod needs no other mod.
 
+// The window's sizes, small to large; w steps through them. The middle one is the first size and mod.json's.
+// Copied from image-view's steps, so this mod installs alone.
+export const SIZES = Object.freeze([[640, 480], [820, 620], [1120, 840]]);
+export const DEFAULT_SIZE = 1;
+export const sizeIndex = (s) => (Number.isInteger(s) && s >= 0 && s < SIZES.length ? s : DEFAULT_SIZE);
+
+// One window, under one key: it remembers where it was dropped, and opening it again replaces it in place.
+export function windowSpec(s) {
+  const [width, height] = SIZES[sizeIndex(s)];
+  return { mod: "md-view", kind: "window", key: "md-view", width, height };
+}
+
 // Same as mod.json's link rule, which can't import it.
 export const MARKDOWN = /\.(md|markdown)$/i;
 

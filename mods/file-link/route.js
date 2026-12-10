@@ -26,7 +26,7 @@ export function shellPath(p) {
 
 // The viewers that can open a clicked file, preferred first; link.js takes the first installed one.
 // sheet-viewer and file-browser are Herdr Islands mods, md-view is this repository's; all take { file, on } props.
-// md-view comes first for Markdown so the click renders whichever of the two mods the layout asks first.
+// md-view comes first for Markdown: link.js passes the click on to it, whichever of the two the layout asks first.
 export function viewersFor(path) {
   if (SHEETS.test(path)) return ["sheet-viewer"];
   if (/\.(md|markdown)$/i.test(path)) return ["md-view", "file-browser"];

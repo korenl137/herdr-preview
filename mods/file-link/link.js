@@ -13,8 +13,9 @@ export async function handleLink({ link, source }) {
   for (const m of path ? viewersFor(path) : []) {
     if (await fs.exists(`${appHome()}/mods/${m}/main.js`).catch(() => false)) { mod = m; break; }
   }
-  // No viewer installed passes the click on, so the app's own opener still gets local files.
-  if (!mod) return "pass";
+  // No viewer installed passes the click on, so the app's own opener still gets local files. md-view
+  // gets it the same way: its own link handler opens the file in its window.
+  if (!mod || mod === "md-view") return "pass";
   const name = path.split("/").pop();
   let file = path;
   if (!source.machine && mod === "sheet-viewer") {

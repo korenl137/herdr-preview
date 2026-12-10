@@ -5,7 +5,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 | Mod | What it does |
 |---|---|
 | `image-view` | Ctrl/Cmd+click a picture path (png, jpg, gif, webp, bmp, svg) in any terminal, local or on another machine, and it opens in a window: zoom, pan, previous/next, compare two pictures, full window |
-| `md-view` | Ctrl/Cmd+click a Markdown file (md, markdown) in any terminal, local or on another machine, and it opens rendered in a tab, with its source a click away. Needs no other mod |
+| `md-view` | Ctrl/Cmd+click a Markdown file (md, markdown) in any terminal, local or on another machine, and it opens rendered in a window, with its source a click away; Tab moves it to a tab for long reading. Needs no other mod |
 | `file-link` | Ctrl/Cmd+click a text, code or table file in a terminal on another machine (or any terminal in the Windows app with WSL), and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
 
 ## image-view
@@ -51,13 +51,24 @@ Herdr has no opener for a file clicked in a remote terminal, so there the click 
 Local terminals keep the app's usual opener; `file-link` passes those clicks on.
 On Windows with WSL that opener hands the file to a Windows app, so there `file-link` opens local clicks in the viewers too; a table goes to `sheet-viewer` as a copy in `mods/file-link/.cache/`, because that viewer can't read a distro path from there.
 `file-link` hands the file and its machine to the viewer (`tab.new` with `{ file, on }`), which reads it there.
-Markdown goes to `md-view` when it is installed, rendered, else to `file-browser` as highlighted source. A second click on the same file opens a second tab.
+Markdown is passed on to `md-view` when it is installed, else goes to `file-browser` as highlighted source. A second click on the same file opens a second tab.
 
 ## md-view
 
-A click on a `.md` or `.markdown` path opens it rendered in a tab, from local and remote terminals alike, so it also takes local clicks from the app's usual opener.
-The file is read where it lives with `readTextFile` (up to 1 MiB); a bigger or missing file shows an error. Source shows the text unrendered in the same tab, Reload reads it again, Copy path copies the path.
-It imports nothing from the other mods. With `file-link` installed too, either order in `link_handlers` renders Markdown: `file-link` hands Markdown to `md-view` first.
+A click on a `.md` or `.markdown` path opens it rendered in a window, from local and remote terminals alike, so it also takes local clicks from the app's usual opener.
+There is one window: a click while it is open shows the new file in it. It is dragged by its top bar (the text keeps the pointer for selecting) and stays where dropped.
+The file is read where it lives with `readTextFile` (up to 1 MiB); a bigger or missing file shows an error.
+
+| Input | Action |
+|---|---|
+| Source / Rendered | the text unrendered, or back |
+| Reload | read the file again |
+| Copy path | copy the file's path |
+| Tab | open the file in a tab of its own and close the window; a second Tab opens a second tab |
+| `w`, S/M/L | window size: small (640×480), medium (820×620, the first size), large (1120×840); kept for the next window |
+| `Esc`, × | close |
+
+It imports nothing from the other mods. With `file-link` installed too, either order in `link_handlers` works: `file-link` passes Markdown on to `md-view`.
 Links open through the app's default handling: web links in the browser; a link to another file, or a relative picture, is not followed.
 
 ## Install

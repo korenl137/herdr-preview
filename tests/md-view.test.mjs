@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MARKDOWN, resolvePath, asSource } from "../mods/md-view/logic.js";
+import { MARKDOWN, resolvePath, asSource, SIZES, windowSpec } from "../mods/md-view/logic.js";
 import { resolvePath as imageResolvePath } from "../mods/image-view/logic.js";
 
 test("its resolvePath copy agrees with image-view's", () => {
@@ -23,4 +23,14 @@ test("source view: a fence no line of the file can close", () => {
   const out = asSource(text);
   assert.ok(out.startsWith("`````\n") && out.endsWith("\n`````\n"));
   assert.equal(out.slice(6, -6), text);
+});
+
+test("window: three sizes under one key, an unknown stored value falls back to mod.json's size", () => {
+  const overlay = JSON.parse(readFileSync(new URL("../mods/md-view/mod.json", import.meta.url))).overlay;
+  const def = windowSpec(undefined);
+  assert.deepEqual([def.width, def.height], [overlay.width, overlay.height]);
+  for (const bad of [null, -1, SIZES.length, 0.5, "0"]) assert.deepEqual(windowSpec(bad), def);
+  assert.deepEqual(SIZES.map((_, s) => windowSpec(s).key), ["md-view", "md-view", "md-view"]);
+  assert.equal(windowSpec(0).kind, "window");
+  assert.ok(windowSpec(0).width < windowSpec(2).width);
 });
