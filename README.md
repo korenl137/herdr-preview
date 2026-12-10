@@ -38,7 +38,9 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | `Esc` | close the key list, else clear the selection, else leave full window, else close |
 
 Each terminal has its own pictures: the window shows those clicked in the terminal of the shown one, so previous/next and the strip never mix sessions running side by side.
-A terminal's last 20 are kept (200 in all) in the app's shared state (saved across restarts).
+A click on a picture that the `/img` list of the Claude mod `image-view` names also copies that list's other pictures, newest first, so `←` `→` walk the whole list (oldest on the left). The mod writes the list to `~/.cache/claude-image-view/<session>.list` on the terminal's machine, one path a line, and the newest file naming the clicked picture is used; without one, only clicked pictures show. Sessions on one machine that list the same file can't be told apart: the one that wrote its list last wins. A picture already in the history is not copied again (`r` does).
+
+A terminal's last 30 are kept (200 in all) in the app's shared state (saved across restarts).
 The history belongs to the terminal, not to the agent session in it. A click in another terminal switches the window to that terminal's pictures and clears the thumbnail selection. After each successful copy, cache files that no kept picture names and that are older than a minute are removed.
 
 ## file-link

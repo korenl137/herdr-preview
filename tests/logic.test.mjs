@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne, parseList, arrange } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -164,4 +164,19 @@ test("runWith skips shells that cannot start, and keeps a script failure as the 
   const failed = async () => ({ code: 3, stdout: "", stderr: "boom" });
   assert.equal((await runWith(["a", "b"], failed, [], {})).code, 3);
   assert.equal((await runWith([], failed, [], {})).stderr, "no shell found");
+});
+
+test("panel list: pictures only, and nothing unless it names the clicked one", () => {
+  const text = "/a/1.png\n/a/doc.md\nrel.png\n/a/2.JPG\n";
+  assert.deepEqual(parseList(text, "/a/2.JPG"), ["/a/1.png", "/a/2.JPG"]);
+  assert.deepEqual(parseList(text, "/a/other.png"), []);
+  assert.deepEqual(parseList("", "/a/1.png"), []);
+});
+
+test("panel list: the terminal's history follows the list order, pictures outside it first, other terminals untouched", () => {
+  const e = (key, term = "t") => ({ key, term, src: key + term });
+  const keys = ["a", "b", "c"];
+  const h = [e("c"), e("x"), e("z", "u")];
+  const out = arrange(arrange(h, e("a"), keys), e("b"), keys);
+  assert.deepEqual(out.map((h) => h.src), ["zu", "xt", "at", "bt", "ct"]);
 });
