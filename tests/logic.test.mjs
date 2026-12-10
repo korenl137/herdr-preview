@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne, parseList, arrange } from "../mods/image-view/logic.js";
+import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne, parseList, arrange, drain } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -179,4 +179,21 @@ test("panel list: the terminal's history follows the list order, pictures outsid
   const h = [e("c"), e("x"), e("z", "u")];
   const out = arrange(arrange(h, e("a"), keys), e("b"), keys);
   assert.deepEqual(out.map((h) => h.src), ["zu", "xt", "at", "bt", "ct"]);
+});
+
+test("queue: newest first, a failed copy is skipped, a newer click's queue takes over", async () => {
+  let queue = { term: "t", machine: "m", keys: ["m:/a", "m:/b", "m:/c"], todo: ["/a", "/b", "/c"] };
+  let history = [];
+  const asked = [];
+  await drain({
+    queue: () => queue, setQueue: (q) => { queue = q; },
+    history: () => history, setHistory: (h) => { history = h; },
+    fetch: async (machine, path) => {
+      asked.push(machine + path);
+      if (path === "/b") queue = { term: "u", machine: "n", keys: ["n:/d"], todo: ["/d"] };
+      return { src: path === "/b" ? null : "src" + path };
+    },
+  });
+  assert.deepEqual(asked, ["m/c", "m/b", "n/d"]);
+  assert.deepEqual(history.map((h) => [h.src, h.term]), [["src/c", "t"], ["src/d", "u"]]);
 });

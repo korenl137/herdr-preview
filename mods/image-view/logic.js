@@ -106,6 +106,17 @@ export function arrange(history, entry, keys) {
   return [...next.filter((h) => h.term !== entry.term), ...mine];
 }
 
+// Copies the queued pictures one by one, newest first, into the history. The queue is read again before each copy,
+// so a newer click replaces it and the loop follows. A copy that fails is skipped.
+export async function drain({ queue, setQueue, history, setHistory, fetch }) {
+  for (let q; (q = queue())?.todo.length;) {
+    const todo = q.todo.slice(0, -1), path = q.todo[todo.length];
+    setQueue({ ...q, todo });
+    const got = await fetch(q.machine, path);
+    if (got.src) setHistory(arrange(history(), { key: fileKey(q.machine, path), term: q.term, ...got }, q.keys));
+  }
+}
+
 // Drops the pictures in srcs. When the shown one goes, the one before it in its terminal shows, else the next.
 export function remove(history, srcs, shown) {
   const next = history.filter((h) => !srcs.has(h.src));

@@ -3,7 +3,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { props, theme, shared, setShared, settings, openOverlay, closeOverlay, checking } from "herdr";
 import { fetchPicture } from "./link.js";
 
-import { FIT, clamp, zoomAt, pan, comparePair, title, remove, swap, fromKey, oneToOne, arrange, fileKey } from "./logic.js";
+import { FIT, clamp, zoomAt, pan, comparePair, title, remove, swap, fromKey, oneToOne, drain } from "./logic.js";
 import { copyImage, save } from "./actions.js";
 
 const HELP = [
@@ -51,19 +51,17 @@ export default class ImageView extends View {
     if (!checking()) cx.timer.after(50, () => this.keys.focus());
   }
 
-  // Copies the queued pictures one by one into the history. A newer click replaces the queue and the loop follows it.
-  // The newest picture is taken first. A copy that fails is skipped.
+  // One drain of the queue at a time (see logic.js).
   async pump() {
     if (this.pumping) return;
     this.pumping = true;
     try {
       await null; // leave render before writing shared state
-      for (let q; (q = shared(QUEUE))?.todo.length;) {
-        const todo = q.todo.slice(0, -1), path = q.todo[todo.length];
-        setShared(QUEUE, { ...q, todo });
-        const got = await fetchPicture(q.machine, path, true);
-        if (got.src) setShared(HISTORY, arrange(shared(HISTORY) ?? [], { key: fileKey(q.machine, path), term: q.term, ...got }, q.keys));
-      }
+      await drain({
+        queue: () => shared(QUEUE), setQueue: (q) => setShared(QUEUE, q),
+        history: () => shared(HISTORY) ?? [], setHistory: (h) => setShared(HISTORY, h),
+        fetch: (machine, path) => fetchPicture(machine, path, true),
+      });
     } finally {
       this.pumping = false;
     }
