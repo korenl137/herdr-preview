@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { viewersFor, SHEETS, TEXT, resolvePath, shellPath } from "../mods/file-link/route.js";
+import { viewersFor, handlesMarkdown, SHEETS, TEXT, resolvePath, shellPath } from "../mods/file-link/route.js";
 import { resolvePath as imageResolvePath, shellPath as imageShellPath } from "../mods/image-view/logic.js";
 
 test("tables go to sheet-viewer, Markdown to md-view then file-browser, text and code to file-browser, the rest pass", () => {
@@ -29,4 +29,12 @@ test("mod.json's link rule matches exactly what route.js routes", () => {
   for (const p of ["a.md", "b.CSV", "c.rs", "d.png", "e.xls", "f.tsx", "g.bash", "h"]) {
     assert.equal(re.test(p), SHEETS.test(p) || TEXT.test(p), p);
   }
+});
+
+test("Markdown is passed on to md-view only when the layout lists its handler", () => {
+  assert.equal(handlesMarkdown({ link_handlers: ["image-view", "file-link", "md-view"] }), true);
+  assert.equal(handlesMarkdown({ link_handlers: ["image-view", "file-link"] }), false);
+  assert.equal(handlesMarkdown({}), false);
+  assert.equal(handlesMarkdown(null), false);
+  assert.equal(handlesMarkdown({ link_handlers: "md-view" }), false);
 });

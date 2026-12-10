@@ -24,9 +24,13 @@ export function shellPath(p) {
   return m ? `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, "/")}` : p;
 }
 
+// Whether the layout's link_handlers list md-view, so a passed click reaches md-view's own handler.
+export const handlesMarkdown = (layout) => Array.isArray(layout?.link_handlers) && layout.link_handlers.includes("md-view");
+
 // The viewers that can open a clicked file, preferred first; link.js takes the first installed one.
 // sheet-viewer and file-browser are Herdr Islands mods, md-view is this repository's; all take { file, on } props.
-// md-view comes first for Markdown: link.js passes the click on to it, whichever of the two the layout asks first.
+// md-view comes first for Markdown: link.js passes the click on to its window, or opens it in a tab when the layout
+// doesn't list md-view's handler.
 export function viewersFor(path) {
   if (SHEETS.test(path)) return ["sheet-viewer"];
   if (/\.(md|markdown)$/i.test(path)) return ["md-view", "file-browser"];

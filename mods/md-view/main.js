@@ -20,6 +20,7 @@ export default class MdView extends View {
 
   open(doc, cx) {
     this.doc = doc ?? null;
+    this.source = false; // a new file starts rendered
     this.file = doc?.file ? String(doc.file) : null;
     this.on = doc?.on ?? null;
     this.load(cx);
