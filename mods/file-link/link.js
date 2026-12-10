@@ -1,6 +1,6 @@
 import { appHome, run, settings, exec, notify } from "herdr";
 import * as fs from "fs/promises";
-import { viewerFor, resolvePath, shellPath } from "./route.js";
+import { viewersFor, resolvePath, shellPath } from "./route.js";
 
 // Opens a clicked text, code or table file in the viewer already installed for it, local or remote.
 // Herdr has no opener for a file in a remote terminal, so without this the click does nothing there.
@@ -9,10 +9,12 @@ import { viewerFor, resolvePath, shellPath } from "./route.js";
 export async function handleLink({ link, source }) {
   if (!source.machine && !settings().wsl) return "pass";
   const path = resolvePath(link, source.cwd);
-  const mod = path && viewerFor(path);
+  let mod = null;
+  for (const m of path ? viewersFor(path) : []) {
+    if (await fs.exists(`${appHome()}/mods/${m}/main.js`).catch(() => false)) { mod = m; break; }
+  }
+  // No viewer installed passes the click on, so the app's own opener still gets local files.
   if (!mod) return "pass";
-  // A missing viewer passes the click on, so the app's own opener still gets local files.
-  if (!(await fs.exists(`${appHome()}/mods/${mod}/main.js`).catch(() => false))) return "pass";
   const name = path.split("/").pop();
   let file = path;
   if (!source.machine && mod === "sheet-viewer") {

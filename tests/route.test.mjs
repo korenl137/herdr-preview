@@ -1,19 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { viewerFor, SHEETS, TEXT, resolvePath, shellPath } from "../mods/file-link/route.js";
+import { viewersFor, SHEETS, TEXT, resolvePath, shellPath } from "../mods/file-link/route.js";
 import { resolvePath as imageResolvePath, shellPath as imageShellPath } from "../mods/image-view/logic.js";
 
-test("tables go to sheet-viewer, text and code to file-browser, the rest pass", () => {
-  assert.equal(viewerFor("/d/book.XLSX"), "sheet-viewer");
-  assert.equal(viewerFor("/d/a.csv"), "sheet-viewer");
-  assert.equal(viewerFor("/d/README.md"), "file-browser");
-  assert.equal(viewerFor("/d/main.tsx"), "file-browser");
-  assert.equal(viewerFor("/d/x.yml"), "file-browser");
-  assert.equal(viewerFor("/d/chart.png"), null);
-  assert.equal(viewerFor("/d/archive.xls"), null);
-  assert.equal(viewerFor("/d/Makefile"), null);
-  assert.equal(viewerFor("/d/notes.md.bak"), null);
+test("tables go to sheet-viewer, Markdown to md-view then file-browser, text and code to file-browser, the rest pass", () => {
+  assert.deepEqual(viewersFor("/d/book.XLSX"), ["sheet-viewer"]);
+  assert.deepEqual(viewersFor("/d/a.csv"), ["sheet-viewer"]);
+  assert.deepEqual(viewersFor("/d/README.md"), ["md-view", "file-browser"]);
+  assert.deepEqual(viewersFor("/d/notes.MARKDOWN"), ["md-view", "file-browser"]);
+  assert.deepEqual(viewersFor("/d/main.tsx"), ["file-browser"]);
+  assert.deepEqual(viewersFor("/d/x.yml"), ["file-browser"]);
+  assert.deepEqual(viewersFor("/d/chart.png"), []);
+  assert.deepEqual(viewersFor("/d/archive.xls"), []);
+  assert.deepEqual(viewersFor("/d/Makefile"), []);
+  assert.deepEqual(viewersFor("/d/notes.md.bak"), []);
 });
 
 test("its resolvePath copy agrees with image-view's", () => {
