@@ -51,7 +51,7 @@ Herdr has no opener for a file clicked in a remote terminal, so there the click 
 Local terminals keep the app's usual opener; `file-link` passes those clicks on.
 On Windows with WSL that opener hands the file to a Windows app, so there `file-link` opens local clicks in the viewers too; a table goes to `sheet-viewer` as a copy in `mods/file-link/.cache/`, because that viewer can't read a distro path from there.
 `file-link` hands the file and its machine to the viewer (`tab.new` with `{ file, on }`), which reads it there.
-Markdown is passed on to `md-view` when it is installed and the layout's `link_handlers` list it; installed but not listed, it opens in an `md-view` tab; without `md-view`, in `file-browser` as highlighted source. A second click on the same file opens a second tab.
+Markdown is passed on to `md-view` when it is installed, else goes to `file-browser` as highlighted source. `md-view` must then be in the layout's `link_handlers` (Herdr adds it to a personal layout the first time it sees it); if it was removed from that list, a Markdown click opens nothing. A second click on the same file opens a second tab.
 
 ## md-view
 
@@ -68,7 +68,7 @@ The file is read where it lives with `readTextFile` (up to 1 MiB); a bigger or m
 | `w`, S/M/L | window size: small (640×480), medium (820×620, the first size), large (1120×840); kept for the next window. The window is opened again at the new size, so it shows the rendered text again |
 | `Esc`, × | close |
 
-It imports nothing from the other mods. With `file-link` installed too, either order in `link_handlers` works: `file-link` passes Markdown on to `md-view`, or opens it in an `md-view` tab when the layout doesn't list `md-view`.
+It imports nothing from the other mods. With `file-link` installed too, either order in `link_handlers` works: `file-link` passes Markdown on to `md-view`.
 Links open through the app's default handling: web links in the browser; a link to another file, or a relative picture, is not followed.
 
 ## Install
