@@ -47,6 +47,8 @@ export async function handleLink(click) {
   const path = resolvePath(link, source.cwd);
   if (!path) return "pass";
   const machine = source.machine ?? "";
+  // Looked up beside the copy: one after the other could pass the handler's 30 s.
+  const listing = panelList(machine, path);
   const got = await fetchPicture(machine, path);
   const { src } = got;
   if (!src) return "handled";
@@ -68,12 +70,13 @@ export async function handleLink(click) {
   void runWith(shellsFor(native()), run, ["-c", 'd=$1; shift; for f in "$d"/*; do [ -f "$f" ] || continue; n=${f##*/}; k=0; for s; do [ "$n" = "$s" ] && k=1; done; [ $k = 1 ] || find "$f" -maxdepth 0 -type f -mmin +1 -delete; done',
     "sh", cacheDir(), ...history.map((h) => h.src.split("/").pop())]);
   // The rest of the panel's list: the window copies what the terminal's history lacks, one at a time.
-  const paths = await panelList(machine, path);
+  const paths = await listing;
   const keys = paths.map((p) => fileKey(machine, p));
   const now = shared("image-view.history") ?? [];
   const have = new Set(now.filter((h) => h.term === term).map((h) => h.key));
   const clicked = now.find((h) => h.term === term && h.key === fileKey(machine, path)); // gone if deleted meanwhile
   if (paths.length && clicked) setShared("image-view.history", arrange(now, clicked, keys));
-  setShared("image-view.queue", { term, machine, keys, todo: paths.filter((p) => !have.has(fileKey(machine, p))) });
+  // Without a list, leave another terminal's copies running.
+  if (paths.length) setShared("image-view.queue", { term, machine, keys, todo: paths.filter((p) => !have.has(fileKey(machine, p))) });
   return "handled";
 }

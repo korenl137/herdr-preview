@@ -95,7 +95,8 @@ export function remember(history, entry, keep = KEEP) {
 // first): its pictures, or none unless it names the clicked one.
 export function parseList(text, clicked) {
   const paths = String(text).split("\n").filter((p) => p.startsWith("/") && /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(p));
-  return paths.includes(clicked) ? paths.slice(-KEEP) : [];
+  const kept = paths.slice(-KEEP);
+  return kept.includes(clicked) ? kept : [];
 }
 
 // remember, then the terminal's pictures in the list's order; ones the list doesn't name go first, so they drop first.
