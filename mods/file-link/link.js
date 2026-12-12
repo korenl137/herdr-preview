@@ -8,7 +8,7 @@ async function withHome(machine, path) {
   if (path !== "~" && !path.startsWith("~/")) return path;
   const r = await exec("sh", ["-c",
     'if [ -n "$1" ]; then hc exec --on "$1" sh -c \'printf %s "$HOME"\'; else printf %s "$HOME"; fi',
-    "sh", machine ?? ""], { timeout: 8000 }).catch(() => null);
+    "sh", machine ?? ""], { timeout: 4000 }).catch(() => null);
   return r?.code === 0 ? expandHome(path, r.stdout) : null;
 }
 

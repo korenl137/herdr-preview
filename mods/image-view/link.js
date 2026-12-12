@@ -45,7 +45,8 @@ async function withHome(machine, path) {
   if (path !== "~" && !path.startsWith("~/")) return path;
   const r = await runWith(shellsFor(native()), run, ["-c",
     'export MSYS_NO_PATHCONV=1; if [ -n "$1" ]; then hc exec --on "$1" sh -c \'printf %s "$HOME"\'; else printf %s "$HOME"; fi',
-    "sh", machine], { timeout: 8000 });
+    // 4 s: with fetchPicture's 25 s it stays inside the handler's 30 s.
+    "sh", machine], { timeout: 4000 });
   return r.code === 0 ? expandHome(path, r.stdout) : null;
 }
 
