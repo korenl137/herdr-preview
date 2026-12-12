@@ -1,5 +1,5 @@
 import { exec, appHome, setShared, shared, openOverlay, notify, checking } from "herdr";
-import { windowSpec, resolvePath, cacheName, fileKey, remember, shellPath, shellsFor, runWith, termKey, parseList, arrange } from "./logic.js";
+import { windowSpec, resolvePath, expandHome, cacheName, fileKey, remember, shellPath, shellsFor, runWith, termKey, parseList, arrange } from "./logic.js";
 import { native } from "./env.js";
 
 // exec rejects when a program can't start or times out; report that like a failed run.
@@ -26,27 +26,36 @@ async function panelList(machine, path) {
 export async function fetchPicture(machine, path, quiet = false) {
   const name = cacheName(machine, path, Date.now().toString(36));
   const label = machine ? `${machine}:${path}` : path;
-  if (machine && !quiet) notify({ title: "image-view: copying…", body: label, timeout: 2500 });
+  if (machine && !quiet) notify({ title: `image-view: fetching from ${machine}…`, body: path, timeout: 2500 });
   // Pictures are binary: hc file read refuses them (not_text), hc exec cat passes them byte for byte.
   // MSYS_NO_PATHCONV: Git's sh would otherwise rewrite the remote /path handed to hc.exe into a Windows one.
   const r = await runWith(shellsFor(native()), run, ["-c",
     'export MSYS_NO_PATHCONV=1; set -e; mkdir -p "$3"; t=$(mktemp); trap \'rm -f "$t"\' EXIT; if [ -n "$1" ]; then hc exec --on "$1" cat "$2" > "$t"; else cat "$2" > "$t"; fi; mv "$t" "$3/$4"; ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$3/$4" 2>/dev/null || true',
     "sh", machine, path, cacheDir(), name], { timeout: 25000 });
   if (r.code !== 0) {
-    if (!quiet) notify({ title: "image-view: can't copy the picture", body: `${label}\n${r.stderr.trim() || r.stdout.trim()}`.slice(0, 400), level: "error" });
+    if (!quiet) notify({ title: "image-view: can't fetch the picture", body: `${label}\n${r.stderr.trim() || r.stdout.trim()}`.slice(0, 400), level: "error" });
     return { src: null };
   }
   const [w, h] = r.stdout.trim().split(",").map(Number);
   return { src: `mods/image-view/.cache/${name}`, label, ...(w > 0 && h > 0 ? { w, h } : {}) };
 }
 
+// A clicked "~" path under the home of the terminal's machine, which only that machine knows; null when it can't be asked.
+async function withHome(machine, path) {
+  if (path !== "~" && !path.startsWith("~/")) return path;
+  const r = await runWith(shellsFor(native()), run, ["-c",
+    'export MSYS_NO_PATHCONV=1; if [ -n "$1" ]; then hc exec --on "$1" sh -c \'printf %s "$HOME"\'; else printf %s "$HOME"; fi',
+    "sh", machine], { timeout: 8000 });
+  return r.code === 0 ? expandHome(path, r.stdout) : null;
+}
+
 // Shows a clicked picture.
 export async function handleLink(click) {
   if (checking()) return "pass";
   const { link, source } = click;
-  const path = resolvePath(link, source.cwd);
-  if (!path) return "pass";
   const machine = source.machine ?? "";
+  const path = await withHome(machine, resolvePath(link, source.cwd) ?? "");
+  if (!path) return "pass";
   // Looked up beside the copy: one after the other could pass the handler's 30 s.
   const listing = panelList(machine, path);
   const got = await fetchPicture(machine, path);

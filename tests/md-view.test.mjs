@@ -1,12 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MARKDOWN, resolvePath, asSource, SIZES, windowSpec } from "../mods/md-view/logic.js";
-import { resolvePath as imageResolvePath } from "../mods/image-view/logic.js";
+import { MARKDOWN, resolvePath, expandHome, asSource, SIZES, windowSpec } from "../mods/md-view/logic.js";
+import { resolvePath as imageResolvePath, expandHome as imageExpandHome } from "../mods/image-view/logic.js";
 
 test("its resolvePath copy agrees with image-view's", () => {
-  const cases = [[{ path: null, raw: "a.md:3", line: 3 }, "/w"], [{ path: null, raw: "file:///%E0%A4%A" }, null], [{ path: "/t/a.md", raw: "a.md" }, "/w"], [{ path: null, raw: "file:///t/a%20b.md" }, null], [{ path: null, raw: "r.md" }, "/w/"], [{ path: null, raw: "r.md" }, null]];
+  const cases = [[{ path: null, raw: "a.md:3", line: 3 }, "/w"], [{ path: null, raw: "file:///%E0%A4%A" }, null], [{ path: "/t/a.md", raw: "a.md" }, "/w"], [{ path: null, raw: "file:///t/a%20b.md" }, null], [{ path: null, raw: "r.md" }, "/w/"], [{ path: null, raw: "r.md" }, null], [{ path: null, raw: "~/n/a.md" }, "/w"]];
   for (const [l, c] of cases) assert.equal(resolvePath(l, c), imageResolvePath(l, c));
+  for (const [p, h] of [["~/a.md", "/home/u\n"], ["~", "/"], ["~/a.md", "oops"], ["/t/a.md", ""]]) assert.equal(expandHome(p, h), imageExpandHome(p, h));
 });
 
 test("mod.json's link rule matches exactly what MARKDOWN names", () => {
