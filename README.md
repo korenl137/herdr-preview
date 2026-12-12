@@ -8,6 +8,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 | `md-view` | Ctrl/Cmd+click a Markdown file (md, markdown) in any terminal, local or on another machine, and it opens rendered in a window, with its source a click away; Tab moves it to a tab for long reading. Needs no other mod |
 | `file-link` | Ctrl/Cmd+click a text, code or table file in a terminal on another machine (or any terminal in the Windows app with WSL), and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
 
+A clicked path that starts with `~/` means the home folder on the terminal's machine, which only that machine knows: each mod asks it for `$HOME` (through `hc exec --on <machine>` for a remote terminal) and passes the click on when it can't (in the Windows app without WSL, md-view and file-link find no `sh` for this and pass such a click on).
 ## image-view
 
 The handler copies the clicked file into `mods/image-view/.cache/` under the app home, because `image()` reads only there.
@@ -40,7 +41,7 @@ The folder is hidden so saving into it neither reloads the mod nor counts as a l
 | `Esc` | close the key list, else clear the selection, else leave full window, else close |
 
 Each terminal has its own pictures: the window shows those clicked in the terminal of the shown one, so previous/next and the strip never mix sessions running side by side.
-A click on a picture that the `/img` list of the Claude mod `image-view` names also copies that list's other pictures, newest first, so `←` `→` walk the whole list (oldest on the left). The mod writes the list to `~/.cache/claude-image-view/<session>.list` on the terminal's machine, one path a line, and the newest file naming the clicked picture is used; without one, only clicked pictures show. Sessions on one machine that list the same file can't be told apart: the one that wrote its list last wins. A picture already in the history is not copied again (`r` does).
+A click on a picture that the `/preview` list (old name `/img`) of the Claude mod `image-view` names also copies that list's other pictures, newest first, so `←` `→` walk the whole list (oldest on the left). The mod writes the list to `~/.cache/claude-image-view/<session>.list` on the terminal's machine, one path a line, and the newest file naming the clicked picture is used; without one, only clicked pictures show. Sessions on one machine that list the same file can't be told apart: the one that wrote its list last wins. A picture already in the history is not copied again (`r` does).
 
 A terminal's last 30 are kept (200 in all) in the app's shared state (saved across restarts).
 The history belongs to the terminal, not to the agent session in it. A click in another terminal switches the window to that terminal's pictures and clears the thumbnail selection. After each successful copy, cache files that no kept picture names and that are older than a minute are removed.

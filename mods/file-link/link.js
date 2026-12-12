@@ -1,6 +1,16 @@
 import { appHome, run, settings, exec, notify } from "herdr";
 import * as fs from "fs/promises";
-import { viewersFor, resolvePath, shellPath } from "./route.js";
+import { viewersFor, resolvePath, shellPath, expandHome } from "./route.js";
+
+// A clicked "~" path under the home of the terminal's machine, which only that machine knows; null when it can't be asked.
+// A copy of image-view's withHome, so this mod installs alone.
+async function withHome(machine, path) {
+  if (path !== "~" && !path.startsWith("~/")) return path;
+  const r = await exec("sh", ["-c",
+    'if [ -n "$1" ]; then hc exec --on "$1" sh -c \'printf %s "$HOME"\'; else printf %s "$HOME"; fi',
+    "sh", machine ?? ""], { timeout: 4000 }).catch(() => null);
+  return r?.code === 0 ? expandHome(path, r.stdout) : null;
+}
 
 // Opens a clicked text, code or table file in the viewer already installed for it, local or remote.
 // Herdr has no opener for a file in a remote terminal, so without this the click does nothing there.
@@ -8,7 +18,7 @@ import { viewersFor, resolvePath, shellPath } from "./route.js";
 // leaves Herdr for a Windows app.
 export async function handleLink({ link, source }) {
   if (!source.machine && !settings().wsl) return "pass";
-  const path = resolvePath(link, source.cwd);
+  const path = await withHome(source.machine, resolvePath(link, source.cwd) ?? "");
   let mod = null;
   for (const m of path ? viewersFor(path) : []) {
     if (await fs.exists(`${appHome()}/mods/${m}/main.js`).catch(() => false)) { mod = m; break; }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { hash, resolvePath, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne, parseList, arrange, drain, SIZES, sizeIndex, windowSpec } from "../mods/image-view/logic.js";
+import { hash, resolvePath, expandHome, cacheName, shellPath, shellsFor, runWith, GIT_SH, psq, psCopy, psSave, winCantCopy, CANT_COPY, fileKey, remember, comparePair, clamp, zoomAt, pan, FIT, KEEP, KEEP_ALL, termKey, title, remove, swap, fromKey, oneToOne, parseList, arrange, drain, SIZES, sizeIndex, windowSpec } from "../mods/image-view/logic.js";
 
 const box = { width: 400, height: 300 };
 
@@ -48,6 +48,20 @@ test("paths: remote raw, file URIs, relative to cwd, and unplaceable", () => {
   assert.equal(resolvePath({ path: null, raw: "out/d.png" }, "/work/"), "/work/out/d.png");
   assert.equal(resolvePath({ path: null, raw: "d.png" }, null), null);
   assert.equal(resolvePath({ path: null, raw: "" }, "/work"), null);
+  // "~" belongs to the terminal's machine, so it is kept for link.js rather than joined to the cwd.
+  assert.equal(resolvePath({ path: null, raw: "~/pics/a.png" }, "/work"), "~/pics/a.png");
+  assert.equal(resolvePath({ path: null, raw: "~/pics/a.png:3", line: 3 }, null), "~/pics/a.png");
+  assert.equal(resolvePath({ path: null, raw: "~x/a.png" }, "/work"), "/work/~x/a.png");
+});
+
+test("expandHome puts a ~ path under the home its machine reported, and refuses a report that is not a path", () => {
+  assert.equal(expandHome("~/pics/a.png", "/home/u\n"), "/home/u/pics/a.png");
+  assert.equal(expandHome("~/a.png", "/home/u/"), "/home/u/a.png");
+  assert.equal(expandHome("~", "/home/u"), "/home/u");
+  assert.equal(expandHome("~/a.png", "/"), "/a.png");
+  assert.equal(expandHome("/t/a.png", ""), "/t/a.png");
+  assert.equal(expandHome("~/a.png", ""), null);
+  assert.equal(expandHome("~/a.png", "sh: hc: not found"), null);
 });
 
 test("history: a new copy of a file replaces its old one at the end; past the limit the oldest drop", () => {
