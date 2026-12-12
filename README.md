@@ -8,8 +8,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 | `md-view` | Ctrl/Cmd+click a Markdown file (md, markdown) in any terminal, local or on another machine, and it opens rendered in a window, with its source a click away; Tab moves it to a tab for long reading. Needs no other mod |
 | `file-link` | Ctrl/Cmd+click a text, code or table file in a terminal on another machine (or any terminal in the Windows app with WSL), and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
 
-A clicked path that starts with `~/` means the home folder on the terminal's machine, which only that machine knows: each mod asks it for `$HOME` (through `hc exec --on <machine>` for a remote terminal) and passes the click on when it can't. Before this, such a path was joined to the terminal's folder and the file was not found.
-
+A clicked path that starts with `~/` means the home folder on the terminal's machine, which only that machine knows: each mod asks it for `$HOME` (through `hc exec --on <machine>` for a remote terminal) and passes the click on when it can't.
 ## image-view
 
 The handler copies the clicked file into `mods/image-view/.cache/` under the app home, because `image()` reads only there.
