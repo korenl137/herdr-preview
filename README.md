@@ -75,13 +75,15 @@ Links open through the app's default handling: web links in the browser; a link 
 
 ## link-it-open
 
-Some Claude Code mods draw a reply's `zotero://` and `obsidian://` links as plain text, so the Claude mod `link-it` (in claude-mods) writes them as `https://link-it.invalid/open?u=<address>`, which stays a link.
+Claude Code 2.1.358 draws a reply's `zotero://` and `obsidian://` links as links itself, but mods that redraw a reply show them as plain text (seen with reply-tools and prismantis on 2026-12-24).
+So the Claude mod `link-it` (in claude-mods) writes them as `https://link-it.invalid/open?u=<address>`, which stays a link.
 Without a handler the app gives that link to the browser, which finds no such site.
-This mod takes exactly that form, turns it back and opens the address with the system opener of the window's machine: `xdg-open` on Linux, `open` on macOS and `rundll32 url.dll,FileProtocolHandler` on Windows, with or without WSL.
+This mod takes exactly that form, turns it back and opens the address with the system opener of the window's machine: `xdg-open` on Linux (detached, so a failure there is not reported), `open` on macOS and `rundll32 url.dll,FileProtocolHandler` on Windows, with or without WSL.
+It works on a personal layout that lists `link-it-open` in `link_handlers`; the app adds it there on install, and a shipped layout takes no link handlers.
 
-Only `zotero://`, `obsidian://` and `vscode://` addresses of up to 2000 printable ASCII characters without spaces are opened, the same list as link-it's own click handler, and the address is passed as one argument, never through a shell.
+Only `zotero://`, `obsidian://` and `vscode://` addresses of up to 2000 printable ASCII characters without spaces are opened, the same list as link-it's own click handler, and the address is passed as one argument, never as part of a line a shell reads.
 Any other wrapped link is refused with a notification and does not reach the browser.
-With this mod installed, link-it's desktop-wide https click handler (`install-click-handler.sh`) is no longer needed on that machine.
+With this mod on the layout in use, link-it's desktop-wide https click handler (`install-click-handler.sh`) is no longer needed on that machine; remove it with its own `uninstall-click-handler.sh`, never by deleting its files.
 
 ## Install
 

@@ -14,11 +14,28 @@ export function unwrap(raw) {
   return ALLOWED.test(address) ? address : null;
 }
 
-// The program that opens an address on the machine of the app window, as [command, args]. Never a shell:
-// an obsidian address carries "&", which cmd would split on.
-// Windows with WSL runs a mod's programs inside the distro, so the Windows opener is called by its full path.
+// The program that opens an address on the machine of the app window, as [command, args]. The address is always
+// one argument and never part of a command line a shell reads: an obsidian address carries "&".
+// Windows with WSL runs a mod's programs inside the distro, so the Windows opener is called by its full path;
+// a double quote would end the argument on the Windows command line, so it goes as %22.
+// Linux: xdg-open can stay in the foreground until the app it started exits, so it is detached (as link-it's
+// click handler does) and its exit code is not seen.
 export function opener(platform, wsl, address) {
-  if (platform === "windows") return [wsl ? "/mnt/c/Windows/System32/rundll32.exe" : "rundll32", ["url.dll,FileProtocolHandler", address]];
+  if (platform === "windows") return [wsl ? "/mnt/c/Windows/System32/rundll32.exe" : "rundll32", ["url.dll,FileProtocolHandler", address.replaceAll('"', "%22")]];
   if (platform === "macos") return ["open", [address]];
-  return ["xdg-open", [address]];
+  return ["sh", ["-c", 'setsid -f xdg-open "$1" >/dev/null 2>&1', "sh", address]];
+}
+
+// The whole click: "handled" also for a refused link and a failed open, because "pass" would hand the wrapped
+// link to the browser, which finds no such site. The app's functions come in as arguments so a test can stand in.
+export async function openWrapped(raw, { platform, wsl, exec, notify }) {
+  const address = unwrap(raw);
+  if (!address) {
+    notify({ title: "link-it-open: link refused", body: String(raw).slice(0, 200), level: "warning" });
+    return "handled";
+  }
+  const [command, args] = opener(platform, wsl, address);
+  const r = await exec(command, args, { timeout: 10000 }).catch((e) => ({ code: -1, stdout: "", stderr: String(e?.message ?? e) }));
+  if (r.code !== 0) notify({ title: "link-it-open: can't open the link", body: (address + "\n" + (r.stderr || r.stdout).trim()).slice(0, 300), level: "error" });
+  return "handled";
 }
