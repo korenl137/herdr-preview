@@ -6,6 +6,7 @@ Preview files from [herdr-app](https://herdr.dev) terminals without leaving the 
 |---|---|
 | `image-view` | Ctrl/Cmd+click a picture path (png, jpg, gif, webp, bmp, svg) in any terminal, local or on another machine, and it opens in a window: zoom, pan, previous/next, compare two pictures, full window |
 | `md-view` | Ctrl/Cmd+click a Markdown file (md, markdown) in any terminal, local or on another machine, and it opens rendered in a window, with its source a click away; Tab moves it to a tab for long reading. Needs no other mod |
+| `link-it-open` | Ctrl/Cmd+click a Zotero or Obsidian link in a Claude Code reply, and it opens in that app on the machine of the app window, on Linux, Windows and macOS. Needs the Claude mod `link-it`, which writes such a link as `https://link-it.invalid/open?u=<address>` |
 | `file-link` | Ctrl/Cmd+click a text, code or table file in a terminal on another machine (or any terminal in the Windows app with WSL), and it opens in the viewer already installed for it: Herdr Islands' `file-browser` for text and code, `sheet-viewer` for csv, tsv, xlsx and xlsm. Without that viewer the click goes on to the app |
 
 A clicked path that starts with `~/` means the home folder on the terminal's machine, which only that machine knows: each mod asks it for `$HOME` (through `hc exec --on <machine>` for a remote terminal) and passes the click on when it can't (in the Windows app without WSL, md-view and file-link find no `sh` for this and pass such a click on).
@@ -72,6 +73,18 @@ The file is read where it lives with `readTextFile` (up to 1 MiB); a bigger or m
 It imports nothing from the other mods. With `file-link` installed too, either order in `link_handlers` works: `file-link` passes Markdown on to `md-view`.
 Links open through the app's default handling: web links in the browser; a link to another file, or a relative picture, is not followed.
 
+## link-it-open
+
+Claude Code 2.1.358 draws a reply's `zotero://` and `obsidian://` links as links itself, but mods that redraw a reply show them as plain text (seen with reply-tools and prismantis on 2026-12-24).
+So the Claude mod `link-it` (in claude-mods) writes them as `https://link-it.invalid/open?u=<address>`, which stays a link.
+Without a handler the app gives that link to the browser, which finds no such site.
+This mod takes exactly that form, turns it back and opens the address with the system opener of the window's machine: `xdg-open` on Linux (detached, so a failure there is not reported), `open` on macOS and `rundll32 url.dll,FileProtocolHandler` on Windows, with or without WSL.
+It works on a personal layout that lists `link-it-open` in `link_handlers`; the app adds it there on install, and a shipped layout takes no link handlers.
+
+Only `zotero://`, `obsidian://` and `vscode://` addresses of up to 2000 printable ASCII characters without spaces are opened, the same list as link-it's own click handler, and the address is passed as one argument, never as part of a line a shell reads.
+Any other wrapped link is refused with a notification and does not reach the browser.
+With this mod on the layout in use, link-it's desktop-wide https click handler (`install-click-handler.sh`) is no longer needed on that machine; remove it with its own `uninstall-click-handler.sh`, never by deleting its files.
+
 ## Install
 
 ```sh
@@ -103,4 +116,5 @@ node --test tests/
 herdr-app check mods/image-view
 herdr-app check mods/file-link
 herdr-app check mods/md-view
+herdr-app check mods/link-it-open
 ```
